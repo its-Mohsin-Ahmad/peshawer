@@ -375,12 +375,12 @@ export const supabaseDataService = {
       messages: messagesRes.data ? messagesRes.data.map(mapContactMessageFromDb) : null,
       auditLogs: auditLogsRes.data
         ? (auditLogsRes.data.map((l) => ({
-            id: l.id,
-            timestamp: l.timestamp,
-            action: l.action,
-            actor: l.actor,
-            details: l.details,
-          })) as AuditLog[])
+          id: l.id,
+          timestamp: l.timestamp,
+          action: l.action,
+          actor: l.actor,
+          details: l.details,
+        })) as AuditLog[])
         : null,
     };
   },
