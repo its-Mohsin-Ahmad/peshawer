@@ -230,6 +230,16 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
+  // Helper for local fallback password hashing (used only when Supabase is not configured)
+  const hashPassword = (raw: string) => {
+    let h = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  };
+
   // LOGIN (Email & Password)
   const login = async (
     email: string,
@@ -239,91 +249,89 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setIsLoading(true);
     const cleanEmail = email.toLowerCase().trim();
 
+    if (!cleanEmail || !pass) {
+      setIsLoading(false);
+      return { success: false, error: 'Please enter both email and password.' };
+    }
+
     if (isSupabaseConfigured && supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
         password: pass,
       });
 
-      if (!error && data.user) {
-        await userService.syncFromSupabase();
-        const existing = userService.getUserByEmail(cleanEmail);
-        const profile: UserProfile = existing
-          ? { ...existing, lastLoginAt: new Date().toISOString() }
-          : {
-              id: data.user.id,
-              fullName:
-                data.user.user_metadata?.full_name ||
-                cleanEmail.split('@')[0].replace(/[._-]/g, ' '),
-              email: cleanEmail,
-              phone: data.user.user_metadata?.phone || '+92 300 1234567',
-              city: data.user.user_metadata?.city || 'Peshawar',
-              address: data.user.user_metadata?.address || 'University Town, Peshawar',
-              avatarUrl: data.user.user_metadata?.avatar_url,
-              role: 'customer',
-              provider: 'email',
-              createdAt: data.user.created_at || new Date().toISOString(),
-              savedPropertyIds: [],
-              ownedPropertyIds: [],
-            };
-
-        const saved = userService.saveUser(profile, data.user.id);
-        setUser(saved);
+      if (error || !data.user) {
         setIsLoading(false);
-        return { success: true };
+        const msg = error?.message?.toLowerCase() || '';
+        if (msg.includes('email not confirmed')) {
+          return {
+            success: false,
+            error: 'Please verify your email address from the confirmation link sent to your inbox before signing in.',
+          };
+        }
+        return {
+          success: false,
+          error: 'Account not found or incorrect password. Please check your credentials or create an account.',
+        };
       }
 
-      // If it's a legacy/demo local user without a Supabase Auth account yet, allow local fallback
-      const localExisting = userService.getUserByEmail(cleanEmail);
-      if (localExisting) {
-        const updated = userService.saveUser({
-          ...localExisting,
-          lastLoginAt: new Date().toISOString(),
-        });
-        setUser(updated);
-        setIsLoading(false);
-        return { success: true };
-      }
+      await userService.syncFromSupabase();
+      const existing = userService.getUserByEmail(cleanEmail);
+      const profile: UserProfile = existing
+        ? { ...existing, lastLoginAt: new Date().toISOString() }
+        : {
+            id: data.user.id,
+            fullName:
+              data.user.user_metadata?.full_name ||
+              cleanEmail.split('@')[0].replace(/[._-]/g, ' '),
+            email: cleanEmail,
+            phone: data.user.user_metadata?.phone || '+92 300 1234567',
+            city: data.user.user_metadata?.city || 'Peshawar',
+            address: data.user.user_metadata?.address || 'University Town, Peshawar',
+            avatarUrl: data.user.user_metadata?.avatar_url,
+            role: 'customer',
+            provider: 'email',
+            createdAt: data.user.created_at || new Date().toISOString(),
+            savedPropertyIds: [],
+            ownedPropertyIds: [],
+          };
 
+      const saved = userService.saveUser(profile, data.user.id);
+      setUser(saved);
+      setIsLoading(false);
+      return { success: true };
+    }
+
+    // Strict local fallback when Supabase is not configured
+    await new Promise((res) => setTimeout(res, 300));
+    const existing = userService.getUserByEmail(cleanEmail);
+    if (!existing) {
       setIsLoading(false);
       return {
         success: false,
-        error: error?.message || 'Invalid email or password.',
+        error: 'Account not found. Please create an account first.',
       };
     }
 
-    await new Promise((res) => setTimeout(res, 400));
-
-    // Check if user already exists in central user repository
-    let existing = userService.getUserByEmail(cleanEmail);
-
-    if (!existing) {
-      const name = cleanEmail
-        .split('@')[0]
-        .replace(/[._-]/g, ' ')
-        .replace(/\b\w/g, (c) => c.toUpperCase());
-
-      existing = userService.saveUser({
-        id: `usr-${Date.now()}`,
-        fullName: name,
-        email: cleanEmail,
-        phone: '+92 300 1234567',
-        city: 'Peshawar',
-        address: 'University Town, Peshawar',
-        role: 'customer',
-        provider: 'email',
-        createdAt: new Date().toISOString(),
-        savedPropertyIds: [],
-        ownedPropertyIds: [],
-      });
-    } else {
-      existing = userService.saveUser({
-        ...existing,
-        lastLoginAt: new Date().toISOString(),
-      });
+    try {
+      const hashes = JSON.parse(localStorage.getItem('PESHAWER_LOCAL_AUTH_HASHES') || '{}');
+      if (!hashes[cleanEmail] || hashes[cleanEmail] !== hashPassword(pass)) {
+        setIsLoading(false);
+        return {
+          success: false,
+          error: 'Incorrect password. Please try again.',
+        };
+      }
+    } catch {
+      setIsLoading(false);
+      return { success: false, error: 'Incorrect password. Please try again.' };
     }
 
-    setUser(existing);
+    const updated = userService.saveUser({
+      ...existing,
+      lastLoginAt: new Date().toISOString(),
+    });
+    setUser(updated);
     setIsLoading(false);
     return { success: true };
   };
@@ -359,6 +367,14 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return { success: false, error: error.message };
       }
 
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setIsLoading(false);
+        return {
+          success: false,
+          error: 'An account with this email already exists. Please sign in instead.',
+        };
+      }
+
       const newUser = userService.saveUser(
         {
           id: data.user?.id || `usr-${Date.now()}`,
@@ -376,12 +392,36 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         data.user?.id
       );
 
+      if (!data.session) {
+        setIsLoading(false);
+        return {
+          success: false,
+          error: 'Account created! Please check your email inbox to confirm your email before signing in.',
+        };
+      }
+
       setUser(newUser);
       setIsLoading(false);
       return { success: true };
     }
 
-    await new Promise((res) => setTimeout(res, 500));
+    await new Promise((res) => setTimeout(res, 400));
+
+    if (userService.getUserByEmail(cleanEmail)) {
+      setIsLoading(false);
+      return {
+        success: false,
+        error: 'An account with this email already exists. Please sign in instead.',
+      };
+    }
+
+    try {
+      const hashes = JSON.parse(localStorage.getItem('PESHAWER_LOCAL_AUTH_HASHES') || '{}');
+      hashes[cleanEmail] = hashPassword(pass);
+      localStorage.setItem('PESHAWER_LOCAL_AUTH_HASHES', JSON.stringify(hashes));
+    } catch {
+      // safe
+    }
 
     const newUser = userService.saveUser({
       id: `usr-${Date.now()}`,
