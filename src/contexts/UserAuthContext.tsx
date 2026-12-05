@@ -233,19 +233,71 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // LOGIN (Email & Password)
   const login = async (
     email: string,
-    _pass: string,
+    pass: string,
     _rememberMe?: boolean
   ): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 400));
-
     const cleanEmail = email.toLowerCase().trim();
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: pass,
+      });
+
+      if (!error && data.user) {
+        await userService.syncFromSupabase();
+        const existing = userService.getUserByEmail(cleanEmail);
+        const profile: UserProfile = existing
+          ? { ...existing, lastLoginAt: new Date().toISOString() }
+          : {
+              id: data.user.id,
+              fullName:
+                data.user.user_metadata?.full_name ||
+                cleanEmail.split('@')[0].replace(/[._-]/g, ' '),
+              email: cleanEmail,
+              phone: data.user.user_metadata?.phone || '+92 300 1234567',
+              city: data.user.user_metadata?.city || 'Peshawar',
+              address: data.user.user_metadata?.address || 'University Town, Peshawar',
+              avatarUrl: data.user.user_metadata?.avatar_url,
+              role: 'customer',
+              provider: 'email',
+              createdAt: data.user.created_at || new Date().toISOString(),
+              savedPropertyIds: [],
+              ownedPropertyIds: [],
+            };
+
+        const saved = userService.saveUser(profile, data.user.id);
+        setUser(saved);
+        setIsLoading(false);
+        return { success: true };
+      }
+
+      // If it's a legacy/demo local user without a Supabase Auth account yet, allow local fallback
+      const localExisting = userService.getUserByEmail(cleanEmail);
+      if (localExisting) {
+        const updated = userService.saveUser({
+          ...localExisting,
+          lastLoginAt: new Date().toISOString(),
+        });
+        setUser(updated);
+        setIsLoading(false);
+        return { success: true };
+      }
+
+      setIsLoading(false);
+      return {
+        success: false,
+        error: error?.message || 'Invalid email or password.',
+      };
+    }
+
+    await new Promise((res) => setTimeout(res, 400));
 
     // Check if user already exists in central user repository
     let existing = userService.getUserByEmail(cleanEmail);
 
     if (!existing) {
-      // Auto-register new user cleanly
       const name = cleanEmail
         .split('@')[0]
         .replace(/[._-]/g, ' ')
@@ -265,7 +317,6 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ownedPropertyIds: [],
       });
     } else {
-      // Update last active
       existing = userService.saveUser({
         ...existing,
         lastLoginAt: new Date().toISOString(),
@@ -282,14 +333,55 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     fullName: string,
     email: string,
     phone: string,
-    _pass: string,
+    pass: string,
     city?: string,
     address?: string
   ): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true);
-    await new Promise((res) => setTimeout(res, 500));
-
     const cleanEmail = email.toLowerCase().trim();
+
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password: pass,
+        options: {
+          data: {
+            full_name: fullName.trim(),
+            phone: phone.trim() || '+92 300 1234567',
+            city: city?.trim() || 'Peshawar',
+            address: address?.trim() || 'University Town, Peshawar',
+          },
+        },
+      });
+
+      if (error) {
+        setIsLoading(false);
+        return { success: false, error: error.message };
+      }
+
+      const newUser = userService.saveUser(
+        {
+          id: data.user?.id || `usr-${Date.now()}`,
+          fullName: fullName.trim(),
+          email: cleanEmail,
+          phone: phone.trim() || '+92 300 1234567',
+          city: city?.trim() || 'Peshawar',
+          address: address?.trim() || 'University Town, Peshawar',
+          role: 'customer',
+          provider: 'email',
+          createdAt: data.user?.created_at || new Date().toISOString(),
+          savedPropertyIds: [],
+          ownedPropertyIds: [],
+        },
+        data.user?.id
+      );
+
+      setUser(newUser);
+      setIsLoading(false);
+      return { success: true };
+    }
+
+    await new Promise((res) => setTimeout(res, 500));
 
     const newUser = userService.saveUser({
       id: `usr-${Date.now()}`,
@@ -395,7 +487,15 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   // CHANGE PASSWORD
-  const changePassword = async (_currentPass: string, _newPass: string): Promise<{ success: boolean; error?: string }> => {
+  const changePassword = async (_currentPass: string, newPass: string): Promise<{ success: boolean; error?: string }> => {
+    if (isSupabaseConfigured && supabase) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { error } = await supabase.auth.updateUser({ password: newPass });
+        if (error) return { success: false, error: error.message };
+        return { success: true };
+      }
+    }
     await new Promise((res) => setTimeout(res, 300));
     return { success: true };
   };

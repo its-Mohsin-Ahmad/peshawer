@@ -25,6 +25,19 @@ import {
   initialTestimonials,
   initialSiteSettings,
 } from '../data/initialData';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  supabaseDataService,
+  mapPropertyToDb,
+  mapProjectToDb,
+  mapHeroSlideToDb,
+  mapPageHeroToDb,
+  mapInquiryToDb,
+  mapAppointmentToDb,
+  mapContactMessageToDb,
+  mapBlogToDb,
+  mapTestimonialToDb,
+} from '../services/supabaseDataService';
 
 interface DataContextType {
   properties: Property[];
@@ -293,6 +306,63 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem(`${STORAGE_KEY}_AUDIT_LOGS`, JSON.stringify(auditLogs));
   }, [auditLogs]);
 
+  // Hydrate from Supabase on mount and on auth state changes
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const sb = supabase;
+
+    let cancelled = false;
+
+    const loadPublic = async () => {
+      try {
+        const data = await supabaseDataService.fetchPublicData();
+        if (cancelled || !data) return;
+        if (data.properties) setProperties(data.properties);
+        if (data.projects) setProjects(data.projects);
+        if (data.heroSlides) setHeroSlides(data.heroSlides);
+        if (data.pageHeroes) setPageHeroes(data.pageHeroes);
+        if (data.blogs) setBlogs(data.blogs);
+        if (data.testimonials) setTestimonials(data.testimonials);
+        if (data.settings) setSettings(data.settings);
+      } catch (err) {
+        console.error('[Supabase] Failed loading public data:', err);
+      }
+    };
+
+    const loadAdmin = async () => {
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        const email = session?.user?.email?.toLowerCase();
+        const isAdmin = email === 'info@peshawars.com' || session?.user?.app_metadata?.role === 'admin';
+        if (!isAdmin) return;
+
+        const adminData = await supabaseDataService.fetchAdminData();
+        if (cancelled || !adminData) return;
+        if (adminData.inquiries) setInquiries(adminData.inquiries);
+        if (adminData.appointments) setAppointments(adminData.appointments);
+        if (adminData.messages) setMessages(adminData.messages);
+        if (adminData.auditLogs) setAuditLogs(adminData.auditLogs);
+      } catch (err) {
+        console.error('[Supabase] Failed loading admin data:', err);
+      }
+    };
+
+    loadPublic();
+    loadAdmin();
+
+    const { data: authSub } = sb.auth.onAuthStateChange((_event, session) => {
+      const email = session?.user?.email?.toLowerCase();
+      if (email === 'info@peshawars.com' || session?.user?.app_metadata?.role === 'admin') {
+        loadAdmin();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      authSub.subscription.unsubscribe();
+    };
+  }, []);
+
   const addAuditLog = (action: string, details: string) => {
     const newLog: AuditLog = {
       id: 'log-' + Date.now(),
@@ -302,6 +372,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       details,
     };
     setAuditLogs((prev) => [newLog, ...prev.slice(0, 99)]);
+    supabaseDataService.insert('audit_logs', newLog);
   };
 
   // Property handlers
@@ -310,12 +381,21 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const created = new Date().toISOString();
     const prop: Property = { ...newProp, id, createdAt: created, updatedAt: created };
     setProperties((prev) => [prop, ...prev]);
+    supabaseDataService.upsert('properties', mapPropertyToDb(prop));
     addAuditLog('Created Property', `Added listing: ${prop.title}`);
   };
 
   const updateProperty = (id: string, updates: Partial<Property>) => {
+    const updatedAt = new Date().toISOString();
     setProperties((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...updates, updatedAt: new Date().toISOString() } : p))
+      prev.map((p) => {
+        if (p.id === id) {
+          const updated = { ...p, ...updates, updatedAt };
+          supabaseDataService.upsert('properties', mapPropertyToDb(updated));
+          return updated;
+        }
+        return p;
+      })
     );
     addAuditLog('Updated Property', `Updated property ID ${id}`);
   };
@@ -323,13 +403,21 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteProperty = (id: string) => {
     const target = properties.find((p) => p.id === id);
     setProperties((prev) => prev.filter((p) => p.id !== id));
+    supabaseDataService.remove('properties', id);
     addAuditLog('Deleted Property', `Deleted listing: ${target?.title || id}`);
   };
 
   // Project handlers
   const updateProject = (id: string, updates: Partial<Project>) => {
     setProjects((prev) =>
-      prev.map((proj) => (proj.id === id ? { ...proj, ...updates } : proj))
+      prev.map((proj) => {
+        if (proj.id === id) {
+          const updated = { ...proj, ...updates };
+          supabaseDataService.upsert('projects', mapProjectToDb(updated));
+          return updated;
+        }
+        return proj;
+      })
     );
     addAuditLog('Updated Project', `Modified project details for ID ${id}`);
   };
@@ -345,7 +433,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProjects((prev) =>
       prev.map((proj) => {
         if (proj.slug === 'town-garden') {
-          return {
+          const updated: Project = {
             ...proj,
             videoUrl: videoData.videoUrl !== undefined ? videoData.videoUrl : proj.videoUrl,
             videoPoster: videoData.videoPoster !== undefined ? videoData.videoPoster : proj.videoPoster,
@@ -356,6 +444,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 : proj.videoDescription,
             hasVideo: videoData.hasVideo !== undefined ? videoData.hasVideo : proj.hasVideo,
           };
+          supabaseDataService.upsert('projects', mapProjectToDb(updated));
+          return updated;
         }
         return proj;
       })
@@ -368,7 +458,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const aptId = 'apt-' + Date.now();
     const fullApt: ApartmentPlan = { ...apt, id: aptId };
     setProjects((prev) =>
-      prev.map((p) => (p.id === projectId ? { ...p, apartments: [...p.apartments, fullApt] } : p))
+      prev.map((p) => {
+        if (p.id === projectId) {
+          const updated = { ...p, apartments: [...p.apartments, fullApt] };
+          supabaseDataService.upsert('projects', mapProjectToDb(updated));
+          return updated;
+        }
+        return p;
+      })
     );
     addAuditLog('Added Apartment', `Added ${fullApt.title} to project ${projectId}`);
   };
@@ -381,10 +478,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProjects((prev) =>
       prev.map((p) => {
         if (p.id === projectId) {
-          return {
+          const updated = {
             ...p,
             apartments: p.apartments.map((a) => (a.id === apartmentId ? { ...a, ...updates } : a)),
           };
+          supabaseDataService.upsert('projects', mapProjectToDb(updated));
+          return updated;
         }
         return p;
       })
@@ -396,10 +495,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProjects((prev) =>
       prev.map((p) => {
         if (p.id === projectId) {
-          return {
+          const updated = {
             ...p,
             apartments: p.apartments.filter((a) => a.id !== apartmentId),
           };
+          supabaseDataService.upsert('projects', mapProjectToDb(updated));
+          return updated;
         }
         return p;
       })
@@ -409,18 +510,29 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Hero management
   const updateHeroSlide = (id: string, updates: Partial<HeroSlide>) => {
-    setHeroSlides((prev) => prev.map((s) => (s.id === id ? { ...s, ...updates } : s)));
+    setHeroSlides((prev) =>
+      prev.map((s) => {
+        if (s.id === id) {
+          const updated = { ...s, ...updates };
+          supabaseDataService.upsert('hero_slides', mapHeroSlideToDb(updated));
+          return updated;
+        }
+        return s;
+      })
+    );
     addAuditLog('Updated Hero Slide', `Updated slide ${id}`);
   };
 
   const addHeroSlide = (slide: Omit<HeroSlide, 'id'>) => {
     const newSlide: HeroSlide = { ...slide, id: 'slide-' + Date.now() };
     setHeroSlides((prev) => [...prev, newSlide]);
+    supabaseDataService.upsert('hero_slides', mapHeroSlideToDb(newSlide));
     addAuditLog('Added Hero Slide', `Added new hero carousel slide`);
   };
 
   const deleteHeroSlide = (id: string) => {
     setHeroSlides((prev) => prev.filter((s) => s.id !== id));
+    supabaseDataService.remove('hero_slides', id);
     addAuditLog('Deleted Hero Slide', `Removed hero slide ${id}`);
   };
 
@@ -433,9 +545,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         subtitle: '',
         image: '/assets/hero/slide1.jpg',
       };
+      const updated = { ...existing, ...updates };
+      supabaseDataService.upsert('page_heroes', mapPageHeroToDb(updated), 'page_path');
       return {
         ...prev,
-        [path]: { ...existing, ...updates },
+        [path]: updated,
       };
     });
     addAuditLog('Updated Page Hero', `Updated hero configuration for route ${path}`);
@@ -450,21 +564,29 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createdAt: new Date().toISOString(),
     };
     setInquiries((prev) => [newInquiry, ...prev]);
+    supabaseDataService.insert('inquiries', mapInquiryToDb(newInquiry));
   };
 
   const updateInquiryStatus = (id: string, status: Inquiry['status'], notes?: string) => {
     setInquiries((prev) =>
-      prev.map((inq) =>
-        inq.id === id
-          ? { ...inq, status, ...(notes !== undefined ? { internalNotes: notes } : {}) }
-          : inq
-      )
+      prev.map((inq) => {
+        if (inq.id === id) {
+          const updated = { ...inq, status, ...(notes !== undefined ? { internalNotes: notes } : {}) };
+          supabaseDataService.update('inquiries', id, {
+            status,
+            ...(notes !== undefined ? { internal_notes: notes } : {}),
+          });
+          return updated;
+        }
+        return inq;
+      })
     );
     addAuditLog('Updated Inquiry', `Marked inquiry ${id} as ${status}`);
   };
 
   const deleteInquiry = (id: string) => {
     setInquiries((prev) => prev.filter((i) => i.id !== id));
+    supabaseDataService.remove('inquiries', id);
   };
 
   // Appointments
@@ -476,10 +598,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createdAt: new Date().toISOString(),
     };
     setAppointments((prev) => [newApt, ...prev]);
+    supabaseDataService.insert('appointments', mapAppointmentToDb(newApt));
   };
 
   const updateAppointmentStatus = (id: string, status: Appointment['status']) => {
     setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
+    supabaseDataService.update('appointments', id, { status });
     addAuditLog('Updated Appointment', `Status of appointment ${id} set to ${status}`);
   };
 
@@ -492,10 +616,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createdAt: new Date().toISOString(),
     };
     setMessages((prev) => [newMsg, ...prev]);
+    supabaseDataService.insert('contact_messages', mapContactMessageToDb(newMsg));
   };
 
   const markMessageAsRead = (id: string) => {
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: true } : m)));
+    supabaseDataService.update('contact_messages', id, { read: true });
   };
 
   // Blogs
@@ -506,16 +632,27 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       publishedAt: new Date().toISOString().split('T')[0],
     };
     setBlogs((prev) => [newPost, ...prev]);
+    supabaseDataService.upsert('blogs', mapBlogToDb(newPost));
     addAuditLog('Published Blog', `Created blog post: ${blog.title}`);
   };
 
   const updateBlog = (id: string, updates: Partial<BlogPost>) => {
-    setBlogs((prev) => prev.map((b) => (b.id === id ? { ...b, ...updates } : b)));
+    setBlogs((prev) =>
+      prev.map((b) => {
+        if (b.id === id) {
+          const updated = { ...b, ...updates };
+          supabaseDataService.upsert('blogs', mapBlogToDb(updated));
+          return updated;
+        }
+        return b;
+      })
+    );
     addAuditLog('Updated Blog', `Modified blog ${id}`);
   };
 
   const deleteBlog = (id: string) => {
     setBlogs((prev) => prev.filter((b) => b.id !== id));
+    supabaseDataService.remove('blogs', id);
     addAuditLog('Deleted Blog', `Removed blog ${id}`);
   };
 
@@ -527,15 +664,33 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       date: new Date().toISOString().split('T')[0],
     };
     setTestimonials((prev) => [newTest, ...prev]);
+    supabaseDataService.upsert('testimonials', mapTestimonialToDb(newTest));
   };
 
   const updateTestimonial = (id: string, updates: Partial<Testimonial>) => {
-    setTestimonials((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
+    setTestimonials((prev) =>
+      prev.map((t) => {
+        if (t.id === id) {
+          const updated = { ...t, ...updates };
+          supabaseDataService.upsert('testimonials', mapTestimonialToDb(updated));
+          return updated;
+        }
+        return t;
+      })
+    );
   };
 
   // Settings
   const updateSettings = (updates: Partial<SiteSettings>) => {
-    setSettings((prev) => ({ ...prev, ...updates }));
+    setSettings((prev) => {
+      const updated = { ...prev, ...updates };
+      supabaseDataService.upsert('site_settings', {
+        id: 'default',
+        data: updated,
+        updated_at: new Date().toISOString(),
+      });
+      return updated;
+    });
     addAuditLog('Updated Settings', 'Updated company profile and contact settings');
   };
 

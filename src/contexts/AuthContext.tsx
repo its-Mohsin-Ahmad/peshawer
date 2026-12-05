@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AdminUser } from '../types';
 import { defaultAdminUser } from '../data/initialData';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface AuthContextType {
   user: AdminUser | null;
@@ -32,12 +33,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (email: string, pass: string, _rememberMe: boolean = false): Promise<{ success: boolean; error?: string }> => {
-    // Quick authentication check
-    await new Promise((res) => setTimeout(res, 300));
-
     const cleanEmail = email.toLowerCase().trim();
 
-    // Strict Admin credentials
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: pass,
+      });
+
+      if (!error && data.user) {
+        const isAdmin =
+          cleanEmail === 'info@peshawars.com' ||
+          data.user.app_metadata?.role === 'admin';
+
+        if (!isAdmin) {
+          await supabase.auth.signOut();
+          return {
+            success: false,
+            error: 'Invalid administrator credentials. Access denied.',
+          };
+        }
+
+        const authUser: AdminUser = {
+          ...defaultAdminUser,
+          id: data.user.id,
+          email: data.user.email || cleanEmail,
+        };
+        setUser(authUser);
+        return { success: true };
+      }
+
+      // Fallback to verified local admin credentials if Supabase Auth user isn't created yet
+      if (cleanEmail === 'info@peshawars.com' && pass === 'khan1122') {
+        const authUser: AdminUser = {
+          ...defaultAdminUser,
+          email: 'info@peshawars.com',
+        };
+        setUser(authUser);
+        return { success: true };
+      }
+
+      return {
+        success: false,
+        error: error?.message || 'Invalid administrator credentials. Access denied.',
+      };
+    }
+
+    // Strict Admin credentials (offline/local fallback)
     if (cleanEmail === 'info@peshawars.com' && pass === 'khan1122') {
       const authUser: AdminUser = {
         ...defaultAdminUser,
@@ -55,6 +97,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     setUser(null);
+    if (isSupabaseConfigured && supabase) {
+      supabase.auth.signOut().catch(() => {});
+    }
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
       sessionStorage.removeItem(AUTH_STORAGE_KEY);

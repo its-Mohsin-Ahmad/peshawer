@@ -1,4 +1,5 @@
 import { UserProfile } from '../types/user';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 const USERS_STORAGE_KEY = 'PESHAWER_REGISTERED_USERS_V2';
 
@@ -38,6 +39,43 @@ const INITIAL_REGISTERED_USERS: UserProfile[] = [
   },
 ];
 
+const mapProfileFromDb = (row: any): UserProfile => ({
+  id: row.id,
+  fullName: row.full_name,
+  email: row.email,
+  phone: row.phone ?? '+92 300 1234567',
+  avatarUrl: row.avatar_url ?? undefined,
+  city: row.city ?? 'Peshawar',
+  address: row.address ?? 'Peshawar, Khyber Pakhtunkhwa',
+  role: row.role ?? 'customer',
+  provider: row.provider ?? 'email',
+  createdAt: row.created_at ?? new Date().toISOString(),
+  updatedAt: row.updated_at ?? undefined,
+  lastLoginAt: row.last_login_at ?? undefined,
+  savedPropertyIds: Array.isArray(row.saved_property_ids) ? row.saved_property_ids : [],
+  ownedPropertyIds: Array.isArray(row.owned_property_ids) ? row.owned_property_ids : [],
+  status: row.status ?? 'active',
+});
+
+const mapProfileToDb = (user: UserProfile, authUid?: string) => ({
+  id: user.id,
+  ...(authUid ? { auth_uid: authUid } : {}),
+  full_name: user.fullName,
+  email: user.email.toLowerCase().trim(),
+  phone: user.phone || '',
+  avatar_url: user.avatarUrl ?? null,
+  city: user.city || 'Peshawar',
+  address: user.address || 'Peshawar, Khyber Pakhtunkhwa',
+  role: user.role || 'customer',
+  provider: user.provider || 'email',
+  saved_property_ids: user.savedPropertyIds || [],
+  owned_property_ids: user.ownedPropertyIds || [],
+  status: user.status || 'active',
+  created_at: user.createdAt,
+  updated_at: user.updatedAt || new Date().toISOString(),
+  last_login_at: user.lastLoginAt || new Date().toISOString(),
+});
+
 export const userService = {
   getAllUsers(): UserProfile[] {
     try {
@@ -52,6 +90,26 @@ export const userService = {
     }
   },
 
+  async syncFromSupabase(): Promise<UserProfile[] | null> {
+    if (!isSupabaseConfigured || !supabase) return null;
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error || !data) return null;
+
+      const mapped = data.map(mapProfileFromDb);
+      if (mapped.length > 0) {
+        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(mapped));
+        window.dispatchEvent(new CustomEvent('peshawer_users_updated', { detail: mapped }));
+      }
+      return mapped;
+    } catch {
+      return null;
+    }
+  },
+
   getUserById(id: string): UserProfile | null {
     const users = this.getAllUsers();
     return users.find((u) => u.id === id) || null;
@@ -63,7 +121,7 @@ export const userService = {
     return users.find((u) => u.email.toLowerCase().trim() === cleanEmail) || null;
   },
 
-  saveUser(user: UserProfile): UserProfile {
+  saveUser(user: UserProfile, authUid?: string): UserProfile {
     const users = this.getAllUsers();
     const existingIndex = users.findIndex(
       (u) => u.id === user.id || u.email.toLowerCase().trim() === user.email.toLowerCase().trim()
@@ -102,9 +160,20 @@ export const userService = {
       updatedUsers = [preparedUser, ...users];
     }
 
+    const resultUser = existingIndex >= 0 ? updatedUsers[existingIndex] : preparedUser;
     localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(updatedUsers));
     window.dispatchEvent(new CustomEvent('peshawer_users_updated', { detail: updatedUsers }));
-    return existingIndex >= 0 ? updatedUsers[existingIndex] : preparedUser;
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('profiles')
+        .upsert(mapProfileToDb(resultUser, authUid), { onConflict: 'email' })
+        .then(({ error }) => {
+          if (error) console.error('[Supabase] profile upsert error:', error.message);
+        });
+    }
+
+    return resultUser;
   },
 
   updateUser(id: string, updates: Partial<UserProfile>): UserProfile | null {
@@ -121,6 +190,17 @@ export const userService = {
     users[idx] = updatedUser;
     localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
     window.dispatchEvent(new CustomEvent('peshawer_users_updated', { detail: users }));
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('profiles')
+        .update(mapProfileToDb(updatedUser))
+        .eq('id', id)
+        .then(({ error }) => {
+          if (error) console.error('[Supabase] profile update error:', error.message);
+        });
+    }
+
     return updatedUser;
   },
 
@@ -131,7 +211,17 @@ export const userService = {
 
     localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(filtered));
     window.dispatchEvent(new CustomEvent('peshawer_users_updated', { detail: filtered }));
+
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('profiles')
+        .delete()
+        .eq('id', id)
+        .then(({ error }) => {
+          if (error) console.error('[Supabase] profile delete error:', error.message);
+        });
+    }
+
     return true;
   },
 };
-
