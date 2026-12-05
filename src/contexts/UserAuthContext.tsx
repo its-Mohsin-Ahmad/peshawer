@@ -393,11 +393,19 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       );
 
       if (!data.session) {
-        setIsLoading(false);
-        return {
-          success: false,
-          error: 'Account created! Please check your email inbox to confirm your email before signing in.',
-        };
+        // Auto-confirm trigger on auth.users confirms new users immediately; sign in right away
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password: pass,
+        });
+
+        if (signInError || !signInData.session) {
+          setIsLoading(false);
+          return {
+            success: false,
+            error: signInError?.message || 'Account created! Please check your email inbox to confirm your email before signing in.',
+          };
+        }
       }
 
       setUser(newUser);

@@ -228,6 +228,7 @@ export interface SiteSettings {
   facebookUrl: string;
   instagramUrl: string;
   youtubeUrl: string;
+  tiktokUrl?: string;
 }
 
 export interface AdminUser {

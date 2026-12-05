@@ -18,6 +18,7 @@ export const AdminSettingsPage: React.FC = () => {
   const [facebookUrl, setFacebookUrl] = useState(settings.facebookUrl);
   const [instagramUrl, setInstagramUrl] = useState(settings.instagramUrl);
   const [youtubeUrl, setYoutubeUrl] = useState(settings.youtubeUrl);
+  const [tiktokUrl, setTiktokUrl] = useState(settings.tiktokUrl || 'https://tiktok.com/@peshawerrealestate');
 
   // WhatsApp Floating Widget Settings
   const [waEnabled, setWaEnabled] = useState(settings.whatsappSettings?.enabled ?? true);
@@ -49,6 +50,7 @@ export const AdminSettingsPage: React.FC = () => {
     setFacebookUrl(settings.facebookUrl);
     setInstagramUrl(settings.instagramUrl);
     setYoutubeUrl(settings.youtubeUrl);
+    setTiktokUrl(settings.tiktokUrl || 'https://tiktok.com/@peshawerrealestate');
     setWaEnabled(settings.whatsappSettings?.enabled ?? true);
     setWaDefaultMsg(
       settings.whatsappSettings?.defaultMessage ||
@@ -85,6 +87,7 @@ export const AdminSettingsPage: React.FC = () => {
       facebookUrl,
       instagramUrl,
       youtubeUrl,
+      tiktokUrl,
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -216,7 +219,7 @@ export const AdminSettingsPage: React.FC = () => {
           Social Media Integrations
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[#102A24] mb-1.5">
               Facebook URL
@@ -249,6 +252,18 @@ export const AdminSettingsPage: React.FC = () => {
               type="text"
               value={youtubeUrl}
               onChange={(e) => setYoutubeUrl(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#102A24] mb-1.5">
+              TikTok URL
+            </label>
+            <input
+              type="text"
+              value={tiktokUrl}
+              onChange={(e) => setTiktokUrl(e.target.value)}
               className="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-xs"
             />
           </div>

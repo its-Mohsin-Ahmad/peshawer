@@ -1273,6 +1273,7 @@ export const initialSiteSettings: SiteSettings = {
   facebookUrl: 'https://facebook.com/peshawerrealestate',
   instagramUrl: 'https://instagram.com/peshawerrealestate',
   youtubeUrl: 'https://youtube.com/@peshawerrealestate',
+  tiktokUrl: 'https://tiktok.com/@peshawerrealestate',
 };
 
 export const defaultAdminUser: AdminUser = {
