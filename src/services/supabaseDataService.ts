@@ -385,27 +385,51 @@ export const supabaseDataService = {
     };
   },
 
-  async upsert(table: string, row: Record<string, any>, onConflict = 'id') {
-    if (!isSupabaseConfigured || !supabase) return;
+  async upsert(table: string, row: Record<string, any>, onConflict = 'id'): Promise<{ ok: boolean; error?: string }> {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
+    }
     const { error } = await supabase.from(table).upsert(row, { onConflict });
-    if (error) console.error(`[Supabase] upsert ${table} error:`, error.message);
+    if (error) {
+      console.error(`[Supabase] upsert ${table} error:`, error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   },
 
-  async insert(table: string, row: Record<string, any>) {
-    if (!isSupabaseConfigured || !supabase) return;
+  async insert(table: string, row: Record<string, any>): Promise<{ ok: boolean; error?: string }> {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
+    }
     const { error } = await supabase.from(table).insert(row);
-    if (error) console.error(`[Supabase] insert ${table} error:`, error.message);
+    if (error) {
+      console.error(`[Supabase] insert ${table} error:`, error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   },
 
-  async update(table: string, id: string, updates: Record<string, any>) {
-    if (!isSupabaseConfigured || !supabase) return;
+  async update(table: string, id: string, updates: Record<string, any>): Promise<{ ok: boolean; error?: string }> {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
+    }
     const { error } = await supabase.from(table).update(updates).eq('id', id);
-    if (error) console.error(`[Supabase] update ${table} error:`, error.message);
+    if (error) {
+      console.error(`[Supabase] update ${table} error:`, error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   },
 
-  async remove(table: string, id: string) {
-    if (!isSupabaseConfigured || !supabase) return;
+  async remove(table: string, id: string): Promise<{ ok: boolean; error?: string }> {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
+    }
     const { error } = await supabase.from(table).delete().eq('id', id);
-    if (error) console.error(`[Supabase] delete ${table} error:`, error.message);
+    if (error) {
+      console.error(`[Supabase] delete ${table} error:`, error.message);
+      return { ok: false, error: error.message };
+    }
+    return { ok: true };
   },
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
@@ -28,6 +28,9 @@ import {
   ChevronRight,
   ExternalLink,
   Users,
+  CheckCircle2,
+  AlertTriangle,
+  Sparkles,
 } from 'lucide-react';
 import { userService } from '../services/userService';
 
@@ -37,6 +40,34 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [adminToast, setAdminToast] = useState<{
+    id: number;
+    type: 'success' | 'error';
+    title: string;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handleToast = (e: Event) => {
+      const detail = (e as CustomEvent).detail as {
+        type: 'success' | 'error';
+        title: string;
+        message: string;
+      };
+      if (!detail) return;
+      setAdminToast({ id: Date.now(), ...detail });
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setAdminToast(null);
+      }, 4000);
+    };
+    window.addEventListener('peshawer_admin_toast', handleToast);
+    return () => {
+      window.removeEventListener('peshawer_admin_toast', handleToast);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   if (isLoading) {
     return (
@@ -287,6 +318,63 @@ export const AdminLayout: React.FC = () => {
                 className="w-full py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold"
               >
                 Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Celebratory Admin Save Success / Error Popup */}
+      {adminToast && (
+        <div
+          key={adminToast.id}
+          className="fixed bottom-6 right-6 z-[120] max-w-sm w-[calc(100%-3rem)] animate-in fade-in slide-in-from-bottom-4 duration-300"
+        >
+          <div
+            className={`relative overflow-hidden rounded-2xl shadow-[0_20px_50px_-10px_rgba(2,44,34,0.45)] border-2 p-4 backdrop-blur-xl ${
+              adminToast.type === 'success'
+                ? 'bg-[#022C22] border-[#D6A84F] text-white'
+                : 'bg-red-950 border-red-400 text-white'
+            }`}
+          >
+            {/* Subtle Gold Glow */}
+            <div className="absolute -top-8 -right-8 w-28 h-28 bg-[#D6A84F]/20 rounded-full blur-2xl pointer-events-none" />
+
+            <div className="relative flex items-start gap-3.5">
+              <div
+                className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-lg ${
+                  adminToast.type === 'success'
+                    ? 'bg-gradient-to-br from-[#D6A84F] to-[#B88628] text-[#022C22]'
+                    : 'bg-red-500 text-white'
+                }`}
+              >
+                {adminToast.type === 'success' ? (
+                  <CheckCircle2 className="w-6 h-6 stroke-[2.5]" />
+                ) : (
+                  <AlertTriangle className="w-6 h-6" />
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <h4 className="font-heading font-black text-sm tracking-wide text-[#FFC83D]">
+                    {adminToast.title}
+                  </h4>
+                  {adminToast.type === 'success' && (
+                    <Sparkles className="w-3.5 h-3.5 text-[#FFC83D] animate-pulse" />
+                  )}
+                </div>
+                <p className="text-xs text-white/85 mt-0.5 leading-relaxed">
+                  {adminToast.message}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setAdminToast(null)}
+                className="p-1 rounded-lg text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close notification"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useData } from '../../contexts/DataContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Settings, Shield, RotateCcw, Save, CheckCircle2, Phone, Mail, MapPin, Clock, MessageCircle } from 'lucide-react';
@@ -36,6 +36,30 @@ export const AdminSettingsPage: React.FC = () => {
   );
 
   const [saved, setSaved] = useState(false);
+
+  // Sync form state when settings hydrate from Supabase
+  useEffect(() => {
+    setCompanyName(settings.companyName);
+    setPhonePrimary(settings.phonePrimary);
+    setPhoneSecondary(settings.phoneSecondary);
+    setWhatsapp(settings.whatsapp || '03117000900');
+    setEmail(settings.email);
+    setOfficeAddress(settings.officeAddress);
+    setBusinessHours(settings.businessHours);
+    setFacebookUrl(settings.facebookUrl);
+    setInstagramUrl(settings.instagramUrl);
+    setYoutubeUrl(settings.youtubeUrl);
+    setWaEnabled(settings.whatsappSettings?.enabled ?? true);
+    setWaDefaultMsg(
+      settings.whatsappSettings?.defaultMessage ||
+        'Assalam-o-Alaikum! I am interested in your real estate services. I would like to get more information about available properties and projects.'
+    );
+    setWaShowLabel(settings.whatsappSettings?.showNumberLabel ?? true);
+    setWaDesktop(settings.whatsappSettings?.desktopVisible ?? true);
+    setWaMobile(settings.whatsappSettings?.mobileVisible ?? true);
+    setWaPosition(settings.whatsappSettings?.position || 'bottom-left');
+    setWaSize(settings.whatsappSettings?.buttonSize || 'medium');
+  }, [settings]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

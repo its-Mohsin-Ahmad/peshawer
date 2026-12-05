@@ -363,6 +363,31 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  const emitAdminToast = (type: 'success' | 'error', title: string, message: string) => {
+    window.dispatchEvent(
+      new CustomEvent('peshawer_admin_toast', {
+        detail: { type, title, message },
+      })
+    );
+  };
+
+  const persistWithToast = async (
+    op: Promise<{ ok: boolean; error?: string }>,
+    successTitle: string,
+    successMessage: string
+  ) => {
+    const res = await op;
+    if (res.ok) {
+      emitAdminToast('success', successTitle, successMessage);
+    } else {
+      emitAdminToast(
+        'error',
+        'Save Failed',
+        res.error || 'Could not save changes to Supabase. Please check your connection or re-login.'
+      );
+    }
+  };
+
   const addAuditLog = (action: string, details: string) => {
     const newLog: AuditLog = {
       id: 'log-' + Date.now(),
@@ -381,44 +406,52 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const created = new Date().toISOString();
     const prop: Property = { ...newProp, id, createdAt: created, updatedAt: created };
     setProperties((prev) => [prop, ...prev]);
-    supabaseDataService.upsert('properties', mapPropertyToDb(prop));
+    persistWithToast(
+      supabaseDataService.upsert('properties', mapPropertyToDb(prop)),
+      'Property Published!',
+      `"${prop.title}" has been saved permanently.`
+    );
     addAuditLog('Created Property', `Added listing: ${prop.title}`);
   };
 
   const updateProperty = (id: string, updates: Partial<Property>) => {
     const updatedAt = new Date().toISOString();
-    setProperties((prev) =>
-      prev.map((p) => {
-        if (p.id === id) {
-          const updated = { ...p, ...updates, updatedAt };
-          supabaseDataService.upsert('properties', mapPropertyToDb(updated));
-          return updated;
-        }
-        return p;
-      })
-    );
+    const current = properties.find((p) => p.id === id);
+    if (current) {
+      const updated = { ...current, ...updates, updatedAt };
+      setProperties((prev) => prev.map((p) => (p.id === id ? updated : p)));
+      persistWithToast(
+        supabaseDataService.upsert('properties', mapPropertyToDb(updated)),
+        'Property Saved!',
+        `"${updated.title}" changes saved permanently.`
+      );
+    }
     addAuditLog('Updated Property', `Updated property ID ${id}`);
   };
 
   const deleteProperty = (id: string) => {
     const target = properties.find((p) => p.id === id);
     setProperties((prev) => prev.filter((p) => p.id !== id));
-    supabaseDataService.remove('properties', id);
+    persistWithToast(
+      supabaseDataService.remove('properties', id),
+      'Property Deleted',
+      `"${target?.title || id}" removed from database.`
+    );
     addAuditLog('Deleted Property', `Deleted listing: ${target?.title || id}`);
   };
 
   // Project handlers
   const updateProject = (id: string, updates: Partial<Project>) => {
-    setProjects((prev) =>
-      prev.map((proj) => {
-        if (proj.id === id) {
-          const updated = { ...proj, ...updates };
-          supabaseDataService.upsert('projects', mapProjectToDb(updated));
-          return updated;
-        }
-        return proj;
-      })
-    );
+    const current = projects.find((proj) => proj.id === id);
+    if (current) {
+      const updated = { ...current, ...updates };
+      setProjects((prev) => prev.map((proj) => (proj.id === id ? updated : proj)));
+      persistWithToast(
+        supabaseDataService.upsert('projects', mapProjectToDb(updated)),
+        'Project Saved!',
+        `"${updated.name}" updated permanently in database.`
+      );
+    }
     addAuditLog('Updated Project', `Modified project details for ID ${id}`);
   };
 
@@ -430,26 +463,26 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     videoDescription?: string;
     hasVideo?: boolean;
   }) => {
-    setProjects((prev) =>
-      prev.map((proj) => {
-        if (proj.slug === 'town-garden') {
-          const updated: Project = {
-            ...proj,
-            videoUrl: videoData.videoUrl !== undefined ? videoData.videoUrl : proj.videoUrl,
-            videoPoster: videoData.videoPoster !== undefined ? videoData.videoPoster : proj.videoPoster,
-            videoTitle: videoData.videoTitle !== undefined ? videoData.videoTitle : proj.videoTitle,
-            videoDescription:
-              videoData.videoDescription !== undefined
-                ? videoData.videoDescription
-                : proj.videoDescription,
-            hasVideo: videoData.hasVideo !== undefined ? videoData.hasVideo : proj.hasVideo,
-          };
-          supabaseDataService.upsert('projects', mapProjectToDb(updated));
-          return updated;
-        }
-        return proj;
-      })
-    );
+    const current = projects.find((proj) => proj.slug === 'town-garden');
+    if (current) {
+      const updated: Project = {
+        ...current,
+        videoUrl: videoData.videoUrl !== undefined ? videoData.videoUrl : current.videoUrl,
+        videoPoster: videoData.videoPoster !== undefined ? videoData.videoPoster : current.videoPoster,
+        videoTitle: videoData.videoTitle !== undefined ? videoData.videoTitle : current.videoTitle,
+        videoDescription:
+          videoData.videoDescription !== undefined
+            ? videoData.videoDescription
+            : current.videoDescription,
+        hasVideo: videoData.hasVideo !== undefined ? videoData.hasVideo : current.hasVideo,
+      };
+      setProjects((prev) => prev.map((proj) => (proj.slug === 'town-garden' ? updated : proj)));
+      persistWithToast(
+        supabaseDataService.upsert('projects', mapProjectToDb(updated)),
+        'Video Settings Saved!',
+        'Town Garden video configuration saved permanently.'
+      );
+    }
     addAuditLog('Updated Town Garden Video', 'Updated primary project video settings');
   };
 
@@ -457,16 +490,16 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const addApartmentToProject = (projectId: string, apt: Omit<ApartmentPlan, 'id'>) => {
     const aptId = 'apt-' + Date.now();
     const fullApt: ApartmentPlan = { ...apt, id: aptId };
-    setProjects((prev) =>
-      prev.map((p) => {
-        if (p.id === projectId) {
-          const updated = { ...p, apartments: [...p.apartments, fullApt] };
-          supabaseDataService.upsert('projects', mapProjectToDb(updated));
-          return updated;
-        }
-        return p;
-      })
-    );
+    const current = projects.find((p) => p.id === projectId);
+    if (current) {
+      const updated = { ...current, apartments: [...current.apartments, fullApt] };
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? updated : p)));
+      persistWithToast(
+        supabaseDataService.upsert('projects', mapProjectToDb(updated)),
+        'Unit Plan Added!',
+        `"${fullApt.title}" added and saved permanently.`
+      );
+    }
     addAuditLog('Added Apartment', `Added ${fullApt.title} to project ${projectId}`);
   };
 
@@ -475,83 +508,93 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     apartmentId: string,
     updates: Partial<ApartmentPlan>
   ) => {
-    setProjects((prev) =>
-      prev.map((p) => {
-        if (p.id === projectId) {
-          const updated = {
-            ...p,
-            apartments: p.apartments.map((a) => (a.id === apartmentId ? { ...a, ...updates } : a)),
-          };
-          supabaseDataService.upsert('projects', mapProjectToDb(updated));
-          return updated;
-        }
-        return p;
-      })
-    );
+    const current = projects.find((p) => p.id === projectId);
+    if (current) {
+      const updated = {
+        ...current,
+        apartments: current.apartments.map((a) => (a.id === apartmentId ? { ...a, ...updates } : a)),
+      };
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? updated : p)));
+      persistWithToast(
+        supabaseDataService.upsert('projects', mapProjectToDb(updated)),
+        'Payment Plan Saved!',
+        'Unit & payment plan changes saved permanently.'
+      );
+    }
     addAuditLog('Updated Apartment', `Updated apartment ${apartmentId} in project ${projectId}`);
   };
 
   const deleteApartment = (projectId: string, apartmentId: string) => {
-    setProjects((prev) =>
-      prev.map((p) => {
-        if (p.id === projectId) {
-          const updated = {
-            ...p,
-            apartments: p.apartments.filter((a) => a.id !== apartmentId),
-          };
-          supabaseDataService.upsert('projects', mapProjectToDb(updated));
-          return updated;
-        }
-        return p;
-      })
-    );
+    const current = projects.find((p) => p.id === projectId);
+    if (current) {
+      const updated = {
+        ...current,
+        apartments: current.apartments.filter((a) => a.id !== apartmentId),
+      };
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? updated : p)));
+      persistWithToast(
+        supabaseDataService.upsert('projects', mapProjectToDb(updated)),
+        'Unit Plan Removed',
+        'Unit plan removed and database updated.'
+      );
+    }
     addAuditLog('Deleted Apartment', `Deleted apartment ${apartmentId} from project ${projectId}`);
   };
 
   // Hero management
   const updateHeroSlide = (id: string, updates: Partial<HeroSlide>) => {
-    setHeroSlides((prev) =>
-      prev.map((s) => {
-        if (s.id === id) {
-          const updated = { ...s, ...updates };
-          supabaseDataService.upsert('hero_slides', mapHeroSlideToDb(updated));
-          return updated;
-        }
-        return s;
-      })
-    );
+    const current = heroSlides.find((s) => s.id === id);
+    if (current) {
+      const updated = { ...current, ...updates };
+      setHeroSlides((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      persistWithToast(
+        supabaseDataService.upsert('hero_slides', mapHeroSlideToDb(updated)),
+        'Hero Slide Saved!',
+        'Homepage carousel slide saved permanently.'
+      );
+    }
     addAuditLog('Updated Hero Slide', `Updated slide ${id}`);
   };
 
   const addHeroSlide = (slide: Omit<HeroSlide, 'id'>) => {
     const newSlide: HeroSlide = { ...slide, id: 'slide-' + Date.now() };
     setHeroSlides((prev) => [...prev, newSlide]);
-    supabaseDataService.upsert('hero_slides', mapHeroSlideToDb(newSlide));
+    persistWithToast(
+      supabaseDataService.upsert('hero_slides', mapHeroSlideToDb(newSlide)),
+      'Hero Slide Added!',
+      'New hero slide saved permanently.'
+    );
     addAuditLog('Added Hero Slide', `Added new hero carousel slide`);
   };
 
   const deleteHeroSlide = (id: string) => {
     setHeroSlides((prev) => prev.filter((s) => s.id !== id));
-    supabaseDataService.remove('hero_slides', id);
+    persistWithToast(
+      supabaseDataService.remove('hero_slides', id),
+      'Hero Slide Deleted',
+      'Hero slide removed from database.'
+    );
     addAuditLog('Deleted Hero Slide', `Removed hero slide ${id}`);
   };
 
   const updatePageHero = (path: string, updates: Partial<PageHero>) => {
-    setPageHeroes((prev) => {
-      const existing = prev[path] || {
-        pagePath: path,
-        pageName: path,
-        title: '',
-        subtitle: '',
-        image: '/assets/hero/slide1.jpg',
-      };
-      const updated = { ...existing, ...updates };
-      supabaseDataService.upsert('page_heroes', mapPageHeroToDb(updated), 'page_path');
-      return {
-        ...prev,
-        [path]: updated,
-      };
-    });
+    const existing = pageHeroes[path] || {
+      pagePath: path,
+      pageName: path,
+      title: '',
+      subtitle: '',
+      image: '/assets/hero/slide1.jpg',
+    };
+    const updated = { ...existing, ...updates };
+    setPageHeroes((prev) => ({
+      ...prev,
+      [path]: updated,
+    }));
+    persistWithToast(
+      supabaseDataService.upsert('page_heroes', mapPageHeroToDb(updated), 'page_path'),
+      'Page Banner Saved!',
+      `Banner for "${updated.pageName || path}" saved permanently.`
+    );
     addAuditLog('Updated Page Hero', `Updated hero configuration for route ${path}`);
   };
 
@@ -569,24 +612,30 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateInquiryStatus = (id: string, status: Inquiry['status'], notes?: string) => {
     setInquiries((prev) =>
-      prev.map((inq) => {
-        if (inq.id === id) {
-          const updated = { ...inq, status, ...(notes !== undefined ? { internalNotes: notes } : {}) };
-          supabaseDataService.update('inquiries', id, {
-            status,
-            ...(notes !== undefined ? { internal_notes: notes } : {}),
-          });
-          return updated;
-        }
-        return inq;
-      })
+      prev.map((inq) =>
+        inq.id === id
+          ? { ...inq, status, ...(notes !== undefined ? { internalNotes: notes } : {}) }
+          : inq
+      )
+    );
+    persistWithToast(
+      supabaseDataService.update('inquiries', id, {
+        status,
+        ...(notes !== undefined ? { internal_notes: notes } : {}),
+      }),
+      'Inquiry Updated!',
+      `Inquiry status changed to ${status}.`
     );
     addAuditLog('Updated Inquiry', `Marked inquiry ${id} as ${status}`);
   };
 
   const deleteInquiry = (id: string) => {
     setInquiries((prev) => prev.filter((i) => i.id !== id));
-    supabaseDataService.remove('inquiries', id);
+    persistWithToast(
+      supabaseDataService.remove('inquiries', id),
+      'Inquiry Deleted',
+      'Inquiry removed from database.'
+    );
   };
 
   // Appointments
@@ -603,7 +652,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateAppointmentStatus = (id: string, status: Appointment['status']) => {
     setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
-    supabaseDataService.update('appointments', id, { status });
+    persistWithToast(
+      supabaseDataService.update('appointments', id, { status }),
+      'Appointment Updated!',
+      `Appointment marked as ${status}.`
+    );
     addAuditLog('Updated Appointment', `Status of appointment ${id} set to ${status}`);
   };
 
@@ -621,7 +674,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const markMessageAsRead = (id: string) => {
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: true } : m)));
-    supabaseDataService.update('contact_messages', id, { read: true });
+    persistWithToast(
+      supabaseDataService.update('contact_messages', id, { read: true }),
+      'Message Marked Read',
+      'Contact message status saved.'
+    );
   };
 
   // Blogs
@@ -632,27 +689,35 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       publishedAt: new Date().toISOString().split('T')[0],
     };
     setBlogs((prev) => [newPost, ...prev]);
-    supabaseDataService.upsert('blogs', mapBlogToDb(newPost));
+    persistWithToast(
+      supabaseDataService.upsert('blogs', mapBlogToDb(newPost)),
+      'Blog Published!',
+      `"${blog.title}" saved permanently.`
+    );
     addAuditLog('Published Blog', `Created blog post: ${blog.title}`);
   };
 
   const updateBlog = (id: string, updates: Partial<BlogPost>) => {
-    setBlogs((prev) =>
-      prev.map((b) => {
-        if (b.id === id) {
-          const updated = { ...b, ...updates };
-          supabaseDataService.upsert('blogs', mapBlogToDb(updated));
-          return updated;
-        }
-        return b;
-      })
-    );
+    const current = blogs.find((b) => b.id === id);
+    if (current) {
+      const updated = { ...current, ...updates };
+      setBlogs((prev) => prev.map((b) => (b.id === id ? updated : b)));
+      persistWithToast(
+        supabaseDataService.upsert('blogs', mapBlogToDb(updated)),
+        'Blog Saved!',
+        `"${updated.title}" updated permanently.`
+      );
+    }
     addAuditLog('Updated Blog', `Modified blog ${id}`);
   };
 
   const deleteBlog = (id: string) => {
     setBlogs((prev) => prev.filter((b) => b.id !== id));
-    supabaseDataService.remove('blogs', id);
+    persistWithToast(
+      supabaseDataService.remove('blogs', id),
+      'Blog Deleted',
+      'Blog post removed from database.'
+    );
     addAuditLog('Deleted Blog', `Removed blog ${id}`);
   };
 
@@ -664,33 +729,39 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       date: new Date().toISOString().split('T')[0],
     };
     setTestimonials((prev) => [newTest, ...prev]);
-    supabaseDataService.upsert('testimonials', mapTestimonialToDb(newTest));
+    persistWithToast(
+      supabaseDataService.upsert('testimonials', mapTestimonialToDb(newTest)),
+      'Testimonial Added!',
+      'Client review saved permanently.'
+    );
   };
 
   const updateTestimonial = (id: string, updates: Partial<Testimonial>) => {
-    setTestimonials((prev) =>
-      prev.map((t) => {
-        if (t.id === id) {
-          const updated = { ...t, ...updates };
-          supabaseDataService.upsert('testimonials', mapTestimonialToDb(updated));
-          return updated;
-        }
-        return t;
-      })
-    );
+    const current = testimonials.find((t) => t.id === id);
+    if (current) {
+      const updated = { ...current, ...updates };
+      setTestimonials((prev) => prev.map((t) => (t.id === id ? updated : t)));
+      persistWithToast(
+        supabaseDataService.upsert('testimonials', mapTestimonialToDb(updated)),
+        'Testimonial Saved!',
+        'Client review updated permanently.'
+      );
+    }
   };
 
   // Settings
   const updateSettings = (updates: Partial<SiteSettings>) => {
-    setSettings((prev) => {
-      const updated = { ...prev, ...updates };
+    const updated = { ...settings, ...updates };
+    setSettings(updated);
+    persistWithToast(
       supabaseDataService.upsert('site_settings', {
         id: 'default',
         data: updated,
         updated_at: new Date().toISOString(),
-      });
-      return updated;
-    });
+      }),
+      'Settings Saved!',
+      'Platform & WhatsApp settings saved permanently.'
+    );
     addAuditLog('Updated Settings', 'Updated company profile and contact settings');
   };
 
