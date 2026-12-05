@@ -20,16 +20,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Enforce: Always require login when entering admin dashboard
-    // Purge any stored sessions so login is mandatory every time
+    let active = true;
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY);
       sessionStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
       // safe
     }
-    setUser(null);
-    setIsLoading(false);
+
+    if (isSupabaseConfigured && supabase) {
+      supabase.auth
+        .getSession()
+        .then(({ data: { session } }) => {
+          if (!active) return;
+          const email = session?.user?.email?.toLowerCase();
+          const isAdmin =
+            email === 'info@peshawars.com' ||
+            session?.user?.app_metadata?.role === 'admin';
+          if (session?.user && isAdmin) {
+            setUser({
+              ...defaultAdminUser,
+              id: session.user.id,
+              email: session.user.email || 'info@peshawars.com',
+            });
+          } else {
+            setUser(null);
+          }
+          setIsLoading(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          setUser(null);
+          setIsLoading(false);
+        });
+    } else {
+      setUser(null);
+      setIsLoading(false);
+    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email: string, pass: string, _rememberMe: boolean = false): Promise<{ success: boolean; error?: string }> => {
