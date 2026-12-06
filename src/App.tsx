@@ -142,14 +142,14 @@ const SmoothScrollManager: React.FC = () => {
     }
 
     const lenis = new Lenis({
-      duration: 1.25, // Creamy luxurious inertia momentum glide
+      duration: 0.85, // Snappy, responsive smooth scroll without hang
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: 'vertical',
       gestureOrientation: 'vertical',
       smoothWheel: true,
-      wheelMultiplier: 1.15, // Responsive authoritative wheel control
-      touchMultiplier: 1.0, // 1:1 responsive native touch handling
-      syncTouch: true,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.0,
+      syncTouch: false, // Native 60/120fps touch scroll on mobile & trackpads
       infinite: false,
     });
 

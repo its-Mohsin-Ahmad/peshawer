@@ -4,14 +4,11 @@ import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 import { InquiryModal } from '../components/common/InquiryModal';
 import { AppointmentModal } from '../components/common/AppointmentModal';
-import { LoadingScreen } from '../components/common/LoadingScreen';
 import { WhatsAppFloatingButton } from '../components/common/WhatsAppFloatingButton';
 import { LaunchPosterModal } from '../components/common/LaunchPosterModal';
 
 export const PublicLayout: React.FC = () => {
   const location = useLocation();
-  // Always trigger the luxury loader on initial entry / refresh
-  const [initialLoading, setInitialLoading] = useState(true);
   const [showPoster, setShowPoster] = useState(false);
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
@@ -21,21 +18,17 @@ export const PublicLayout: React.FC = () => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const handleLoaded = () => {
-    setInitialLoading(false);
-    // When loader ends, the announcement poster comes above the website
-    setTimeout(() => {
+  // Show announcement poster smoothly after first paint without blocking initial render
+  useEffect(() => {
+    const timer = setTimeout(() => {
       setShowPoster(true);
-    }, 200);
-  };
+    }, 350);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#003D25] text-white w-full max-w-full overflow-x-hidden">
-      {initialLoading && (
-        <LoadingScreen onLoaded={handleLoaded} />
-      )}
-
-      {/* Launch / Special Announcement Poster Overlay (Comes right after loader ends) */}
+      {/* Launch / Special Announcement Poster Overlay */}
       <LaunchPosterModal
         isOpen={showPoster}
         onClose={() => setShowPoster(false)}
@@ -46,7 +39,7 @@ export const PublicLayout: React.FC = () => {
         onOpenAppointment={() => setAppointmentModalOpen(true)}
       />
 
-      <main key={location.pathname} className="flex-1 w-full max-w-full overflow-x-hidden page-enter-active animate-in fade-in duration-300">
+      <main className="flex-1 w-full max-w-full overflow-x-hidden">
         <Outlet
           context={{
             onOpenInquiry: (title?: string, id?: string) => setInquiryModalOpen(true),

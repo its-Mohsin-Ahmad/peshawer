@@ -1,8 +1,5 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
 
 export type RevealVariant = 'fadeUp' | 'fadeIn' | 'fadeLeft' | 'fadeRight' | 'scaleIn';
 
@@ -11,14 +8,13 @@ interface UseScrollRevealOptions {
   delay?: number;
   duration?: number;
   stagger?: number;
-  threshold?: number; // 0–1, default 0.15
+  threshold?: number; // 0-1, default 0.12
   once?: boolean;
 }
 
 /**
- * Lightweight scroll-reveal hook using GSAP ScrollTrigger.
- * Returns a ref to attach to a container element.
- * If `stagger` is provided, animates all direct child elements in sequence.
+ * Lightweight scroll-reveal hook using native IntersectionObserver + GPU-only GSAP transforms.
+ * Avoids ScrollTrigger layout recalculation overhead for silky-smooth scrolling.
  */
 export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
   options: UseScrollRevealOptions = {}
@@ -26,9 +22,9 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
   const {
     variant = 'fadeUp',
     delay = 0,
-    duration = 0.75,
+    duration = 0.5,
     stagger = 0,
-    threshold = 0.12,
+    threshold = 0.08,
     once = true,
   } = options;
 
@@ -38,36 +34,37 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
     const el = ref.current;
     if (!el) return;
 
-    // Respect prefers-reduced-motion
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') return;
 
-    const targets = stagger > 0 ? Array.from(el.children) as HTMLElement[] : [el];
+    const targets = stagger > 0 ? (Array.from(el.children) as HTMLElement[]) : [el];
+    if (targets.length === 0) return;
 
     const fromVars: gsap.TweenVars = { opacity: 0 };
     const toVars: gsap.TweenVars = {
       opacity: 1,
-      duration,
+      duration: Math.min(duration, 0.55),
       delay,
       ease: 'power2.out',
-      stagger: stagger || 0,
+      stagger: stagger ? Math.min(stagger, 0.08) : 0,
+      clearProps: 'transform,opacity',
     };
 
     switch (variant) {
       case 'fadeUp':
-        fromVars.y = 24;
+        fromVars.y = 18;
         toVars.y = 0;
         break;
       case 'fadeLeft':
-        fromVars.x = -28;
+        fromVars.x = -20;
         toVars.x = 0;
         break;
       case 'fadeRight':
-        fromVars.x = 28;
+        fromVars.x = 20;
         toVars.x = 0;
         break;
       case 'scaleIn':
-        fromVars.scale = 0.94;
+        fromVars.scale = 0.96;
         toVars.scale = 1;
         break;
       case 'fadeIn':
@@ -75,20 +72,30 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>(
         break;
     }
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(targets, fromVars, {
-        ...toVars,
-        scrollTrigger: {
-          trigger: el,
-          start: `top ${(1 - threshold) * 100}%`,
-          toggleActions: once ? 'play none none none' : 'play none none reverse',
-        },
-      });
-    });
+    // Set initial hidden state cleanly
+    gsap.set(targets, fromVars);
 
-    return () => ctx.revert();
+    let hasAnimated = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && (!hasAnimated || !once)) {
+            hasAnimated = true;
+            gsap.to(targets, toVars);
+            if (once) observer.unobserve(el);
+          }
+        }
+      },
+      { threshold: Math.min(threshold, 0.12), rootMargin: '0px 0px -40px 0px' }
+    );
+
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      gsap.killTweensOf(targets);
+    };
   }, [variant, delay, duration, stagger, threshold, once]);
 
   return ref;
 }
-

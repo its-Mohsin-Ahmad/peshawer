@@ -34,6 +34,11 @@ export const SparkleTrail: React.FC = () => {
   const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    // Skip particle canvas on mobile/touch devices or reduced-motion preference for 60fps scrolling
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isCoarsePointer || prefersReduced) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -42,7 +47,7 @@ export const SparkleTrail: React.FC = () => {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5); // 1.5x is optimal for high visual crispness & high fps
+    const dpr = 1; // 1x canvas DPR keeps mouse trail locked at 60-120fps without GPU stalls
 
     const handleResize = () => {
       width = window.innerWidth;
@@ -98,10 +103,6 @@ export const SparkleTrail: React.FC = () => {
       }
       c.closePath();
 
-      if (alpha > 0.4) {
-        c.shadowColor = glow;
-        c.shadowBlur = 6;
-      }
       c.fillStyle = color;
       c.globalAlpha = Math.max(0, Math.min(1, alpha));
       c.fill();
