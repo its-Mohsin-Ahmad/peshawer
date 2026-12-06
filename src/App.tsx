@@ -57,6 +57,7 @@ const AdminInquiriesPage = lazy(() => import('./pages/admin/AdminInquiriesPage')
 const AdminMediaPage = lazy(() => import('./pages/admin/AdminMediaPage').then(m => ({ default: m.AdminMediaPage })));
 const AdminBlogsPage = lazy(() => import('./pages/admin/AdminBlogsPage').then(m => ({ default: m.AdminBlogsPage })));
 const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage').then(m => ({ default: m.AdminSettingsPage })));
+const AdminSecurityPage = lazy(() => import('./pages/admin/AdminSecurityPage').then(m => ({ default: m.AdminSecurityPage })));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage').then(m => ({ default: m.AdminUsersPage })));
 
 const DocumentTitleAndFaviconManager: React.FC = () => {
@@ -266,7 +267,7 @@ export function App() {
                 <Route path="analytics" element={<AdminOverviewPage />} />
                 <Route path="notifications" element={<AdminInquiriesPage initialTab="inquiries" />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
-                <Route path="security" element={<AdminSettingsPage />} />
+                <Route path="security" element={<AdminSecurityPage />} />
               </Route>
 
               {/* ─── Catch-all Redirect ─── */}
