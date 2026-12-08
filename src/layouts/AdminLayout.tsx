@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
@@ -41,6 +41,17 @@ export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const notifDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (notifDropdownRef.current && !notifDropdownRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
   const [adminToast, setAdminToast] = useState<{
     id: number;
     type: 'success' | 'error';
@@ -248,7 +259,7 @@ export const AdminLayout: React.FC = () => {
             </Link>
 
             {/* Notification badge button + dropdown */}
-            <div className="relative">
+            <div ref={notifDropdownRef} className="relative">
               <button
                 type="button"
                 onClick={() => setNotifOpen((prev) => !prev)}

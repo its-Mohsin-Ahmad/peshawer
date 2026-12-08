@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useData } from '../../contexts/DataContext';
 import { Inquiry, Appointment, ContactMessage } from '../../types';
 import {
@@ -31,6 +31,10 @@ export const AdminInquiriesPage: React.FC<AdminInquiriesPageProps> = ({ initialT
   } = useData();
 
   const [activeTab, setActiveTab] = useState<'inquiries' | 'appointments' | 'messages'>(initialTab);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});

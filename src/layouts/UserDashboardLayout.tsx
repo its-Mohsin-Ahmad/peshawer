@@ -312,6 +312,7 @@ export const UserDashboardLayout: React.FC = () => {
                           key={notif.id}
                           onClick={() => {
                             markNotificationAsRead(notif.id);
+                            setNotificationsOpen(false);
                             if (notif.link) navigate(notif.link);
                           }}
                           className={`p-3 rounded-xl cursor-pointer hover:bg-[#F8F6EA] transition-colors ${
