@@ -285,10 +285,13 @@ export const AdminLayout: React.FC = () => {
                     </span>
                   </div>
                   <div className="divide-y divide-gray-100 text-xs">
-                    <Link
-                      to="/dashboard/messages"
-                      onClick={() => setNotifOpen(false)}
-                      className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        navigate('/dashboard/messages');
+                      }}
+                      className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors text-left"
                     >
                       <div className="flex items-center gap-2.5">
                         <Mail className="w-4 h-4 text-[#064E3B]" />
@@ -297,12 +300,15 @@ export const AdminLayout: React.FC = () => {
                       <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-bold">
                         {unreadMessages}
                       </span>
-                    </Link>
+                    </button>
 
-                    <Link
-                      to="/dashboard/appointments"
-                      onClick={() => setNotifOpen(false)}
-                      className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        navigate('/dashboard/appointments');
+                      }}
+                      className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors text-left"
                     >
                       <div className="flex items-center gap-2.5">
                         <Calendar className="w-4 h-4 text-[#B88628]" />
@@ -311,12 +317,15 @@ export const AdminLayout: React.FC = () => {
                       <span className="px-2 py-0.5 rounded-full bg-[#F8F6EA] text-[#B88628] font-bold">
                         {pendingAppointments}
                       </span>
-                    </Link>
+                    </button>
 
-                    <Link
-                      to="/dashboard/inquiries"
-                      onClick={() => setNotifOpen(false)}
-                      className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifOpen(false);
+                        navigate('/dashboard/inquiries');
+                      }}
+                      className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors text-left"
                     >
                       <div className="flex items-center gap-2.5">
                         <Inbox className="w-4 h-4 text-[#064E3B]" />
@@ -325,7 +334,7 @@ export const AdminLayout: React.FC = () => {
                       <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-bold">
                         {unreadInquiries}
                       </span>
-                    </Link>
+                    </button>
                   </div>
                 </div>
               )}

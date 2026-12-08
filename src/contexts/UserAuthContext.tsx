@@ -48,6 +48,7 @@ interface UserAuthContextType {
   // Messages
   messages: UserMessage[];
   sendMessage: (content: string, propertyTitle?: string) => void;
+  markMessagesAsRead: () => void;
 
   // Notifications
   notifications: UserNotification[];
@@ -835,7 +836,7 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       propertyTitle: subjectTitle,
       content,
       timestamp: nowIso,
-      read: true,
+      read: false,
     };
     setAllMessages((prev) => [...prev, newMsg]);
 
@@ -848,7 +849,7 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         property_title: subjectTitle,
         content,
         timestamp: nowIso,
-        read: true,
+        read: false,
         created_at: nowIso,
       }).then(({ error }) => {
         if (error) console.error('[Supabase] user_messages insert error:', error.message);
@@ -867,6 +868,24 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }).then(({ error }) => {
         if (error) console.error('[Supabase] contact_messages insert error:', error.message);
       });
+    }
+  };
+
+  const markMessagesAsRead = () => {
+    if (!user?.id) return;
+    setAllMessages((prev) =>
+      prev.map((m) =>
+        m.userId === user.id && m.senderRole !== 'User' && !m.read ? { ...m, read: true } : m
+      )
+    );
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from('user_messages')
+        .update({ read: true })
+        .eq('user_id', user.id)
+        .neq('sender_role', 'User')
+        .eq('read', false)
+        .then(() => {});
     }
   };
 
@@ -948,6 +967,7 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         cancelAppointment,
         messages,
         sendMessage,
+        markMessagesAsRead,
         notifications: userNotifications,
         unreadNotificationsCount,
         markNotificationAsRead,

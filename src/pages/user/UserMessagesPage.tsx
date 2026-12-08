@@ -1,10 +1,18 @@
-import React, { useState } from 'react';
-import { Send, MessageSquare } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Send, MessageSquare, Check, CheckCheck } from 'lucide-react';
 import { useUserAuth } from '../../contexts/UserAuthContext';
 
 export const UserMessagesPage: React.FC = () => {
-  const { messages, sendMessage, user } = useUserAuth();
+  const { messages, sendMessage, markMessagesAsRead } = useUserAuth();
   const [input, setInput] = useState('');
+
+  // Mark incoming Agent messages as read when user views the chat
+  useEffect(() => {
+    const hasUnread = messages.some((m) => m.senderRole !== 'User' && !m.read);
+    if (hasUnread) {
+      markMessagesAsRead();
+    }
+  }, [messages, markMessagesAsRead]);
 
   const handleSend = () => {
     if (!input.trim()) return;
@@ -78,8 +86,19 @@ export const UserMessagesPage: React.FC = () => {
                     }`}>
                       {msg.content}
                     </div>
-                    <span className="text-[10px] text-[#64748B]">
+                    <span className="text-[10px] text-[#64748B] inline-flex items-center gap-1">
                       {new Date(msg.timestamp).toLocaleString('en-PK', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' })}
+                      {isUser && (
+                        msg.read ? (
+                          <span title="Seen by Admin" className="inline-flex items-center text-sky-500">
+                            <CheckCheck className="w-3.5 h-3.5" />
+                          </span>
+                        ) : (
+                          <span title="Sent (Unseen)" className="inline-flex items-center text-gray-400">
+                            <Check className="w-3.5 h-3.5" />
+                          </span>
+                        )
+                      )}
                     </span>
                   </div>
                 </div>

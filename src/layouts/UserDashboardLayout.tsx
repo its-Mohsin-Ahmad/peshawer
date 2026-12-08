@@ -59,11 +59,21 @@ export const UserDashboardLayout: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  // Close mobile sidebar on route change
+  // Close mobile sidebar on route change & auto-clear matching notifications when visiting target pages
   useEffect(() => {
     setMobileSidebarOpen(false);
     setProfileDropdownOpen(false);
     setNotificationsOpen(false);
+
+    if (location.pathname === '/user/messages') {
+      notifications
+        .filter((n) => !n.read && n.type === 'message')
+        .forEach((n) => markNotificationAsRead(n.id));
+    } else if (location.pathname === '/user/appointments') {
+      notifications
+        .filter((n) => !n.read && n.type === 'appointment')
+        .forEach((n) => markNotificationAsRead(n.id));
+    }
   }, [location.pathname]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -82,7 +92,7 @@ export const UserDashboardLayout: React.FC = () => {
       name: 'Messages',
       path: '/user/messages',
       icon: Mail,
-      badge: messages.filter((m) => !m.read).length || undefined,
+      badge: messages.filter((m) => m.senderRole !== 'User' && !m.read).length || undefined,
     },
     { name: 'Reviews', path: '/user/reviews', icon: Star },
     { name: 'Profile Settings', path: '/user/profile', icon: Settings },
@@ -90,7 +100,7 @@ export const UserDashboardLayout: React.FC = () => {
     { name: 'Help & Support', path: '/user/support', icon: Headphones },
   ];
 
-  const unreadMessagesCount = messages.filter((m) => !m.read).length;
+  const unreadMessagesCount = messages.filter((m) => m.senderRole !== 'User' && !m.read).length;
 
   return (
     <div
@@ -107,17 +117,73 @@ export const UserDashboardLayout: React.FC = () => {
           />
         </Link>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 relative">
           <button
             type="button"
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setNotificationsOpen(!notificationsOpen);
+            }}
             className="relative p-2 rounded-full bg-white/10 text-white"
+            aria-label="Notifications"
           >
             <Bell className="w-5 h-5" />
             {unreadNotificationsCount > 0 && (
-              <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full" />
+              <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 bg-red-500 text-white text-[9px] font-black rounded-full flex items-center justify-center">
+                {unreadNotificationsCount}
+              </span>
             )}
           </button>
+
+          {notificationsOpen && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="lg:hidden fixed inset-x-4 top-16 bg-white text-[#102A24] rounded-2xl shadow-2xl border border-gray-100 py-3 px-2 z-50"
+            >
+              <div className="flex items-center justify-between px-3 py-2 border-b border-gray-100">
+                <span className="font-heading font-black text-xs text-[#022C22] uppercase tracking-wider">
+                  Notifications ({unreadNotificationsCount})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => notifications.forEach((n) => markNotificationAsRead(n.id))}
+                  className="text-[11px] text-[#047857] hover:underline font-semibold"
+                >
+                  Mark all read
+                </button>
+              </div>
+              <div className="max-h-72 overflow-y-auto divide-y divide-gray-50 py-1">
+                {notifications.length > 0 ? (
+                  notifications.map((notif) => (
+                    <button
+                      type="button"
+                      key={notif.id}
+                      onClick={() => {
+                        markNotificationAsRead(notif.id);
+                        setNotificationsOpen(false);
+                        if (notif.link) navigate(notif.link);
+                      }}
+                      className={`w-full text-left p-3 rounded-xl hover:bg-[#F8F6EA] transition-colors ${
+                        !notif.read ? 'bg-[#ECFDF5]/50' : ''
+                      }`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <h5 className="text-xs font-bold text-[#102A24]">{notif.title}</h5>
+                        <span className="text-[10px] text-gray-400">{notif.timestamp}</span>
+                      </div>
+                      <p className="text-[11px] text-[#64748B] mt-0.5 leading-snug">
+                        {notif.description}
+                      </p>
+                    </button>
+                  ))
+                ) : (
+                  <div className="text-center py-6 text-xs text-gray-400">
+                    No notifications at this time
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           <button
             type="button"

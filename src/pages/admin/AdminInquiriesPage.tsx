@@ -12,6 +12,8 @@ import {
   Clock,
   Filter,
   Send,
+  Check,
+  CheckCheck,
 } from 'lucide-react';
 
 interface AdminInquiriesPageProps {
@@ -292,16 +294,23 @@ export const AdminInquiriesPage: React.FC<AdminInquiriesPageProps> = ({ initialT
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-2.5">
                   <span className="text-xs text-gray-400 font-mono">
                     {new Date(msg.createdAt).toLocaleDateString()}
                   </span>
-                  {!msg.read && (
+                  {msg.read ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-full">
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      <span>Seen</span>
+                    </span>
+                  ) : (
                     <button
                       onClick={() => markMessageAsRead(msg.id)}
-                      className="text-xs font-bold text-[#047857] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#047857] bg-[#ECFDF5] hover:bg-[#D1FAE5] px-2.5 py-1 rounded-full transition-colors"
+                      title="Mark as Seen"
                     >
-                      Mark Read
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Mark Seen</span>
                     </button>
                   )}
                 </div>

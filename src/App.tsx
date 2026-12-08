@@ -257,10 +257,10 @@ export function App() {
                 <Route path="hero-carousel" element={<AdminHeroManagerPage />} />
                 <Route path="hero-images" element={<AdminHeroManagerPage />} />
                 <Route path="media" element={<AdminMediaPage />} />
-                <Route path="inquiries" element={<AdminInquiriesPage initialTab="inquiries" />} />
+                <Route path="inquiries" element={<AdminInquiriesPage key="inquiries" initialTab="inquiries" />} />
                 <Route path="users" element={<AdminUsersPage />} />
-                <Route path="appointments" element={<AdminInquiriesPage initialTab="appointments" />} />
-                <Route path="messages" element={<AdminInquiriesPage initialTab="messages" />} />
+                <Route path="appointments" element={<AdminInquiriesPage key="appointments" initialTab="appointments" />} />
+                <Route path="messages" element={<AdminInquiriesPage key="messages" initialTab="messages" />} />
                 <Route path="blogs" element={<AdminBlogsPage />} />
                 <Route path="testimonials" element={<AdminInquiriesPage initialTab="inquiries" />} />
                 <Route path="content" element={<AdminHeroManagerPage />} />

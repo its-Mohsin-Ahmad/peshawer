@@ -782,9 +782,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: true } : m)));
     persistWithToast(
       supabaseDataService.update('contact_messages', id, { read: true }),
-      'Message Marked Read',
-      'Contact message status saved.'
+      'Message Marked Seen',
+      'Client message marked as seen.'
     );
+    // Sync Seen status back to user_messages so user sees WhatsApp blue double-ticks
+    if (isSupabaseConfigured && supabase && id.startsWith('cm-')) {
+      const userMsgId = id.slice(3);
+      supabase.from('user_messages').update({ read: true }).eq('id', userMsgId).then(() => {});
+    }
   };
 
   const replyToUserMessage = async (msg: ContactMessage, replyContent: string): Promise<boolean> => {
@@ -839,6 +844,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!msg.read) {
       setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, read: true } : m)));
       supabaseDataService.update('contact_messages', msg.id, { read: true });
+      if (msg.id.startsWith('cm-')) {
+        supabase.from('user_messages').update({ read: true }).eq('id', msg.id.slice(3)).then(() => {});
+      }
     }
 
     emitAdminToast('success', 'Reply Sent!', `Your reply was delivered to ${msg.fullName}'s dashboard.`);
