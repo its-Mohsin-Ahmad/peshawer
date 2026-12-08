@@ -40,6 +40,7 @@ export const AdminLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [adminToast, setAdminToast] = useState<{
     id: number;
     type: 'success' | 'error';
@@ -246,17 +247,78 @@ export const AdminLayout: React.FC = () => {
               <ExternalLink className="w-3.5 h-3.5 text-[#D6A84F]" />
             </Link>
 
-            {/* Notification badge button */}
-            <Link
-              to="/dashboard/inquiries"
-              className="relative p-2 text-gray-500 hover:text-[#064E3B] rounded-lg hover:bg-gray-100 transition-colors"
-              title="Recent Inquiries"
-            >
-              <Bell className="w-5 h-5" />
-              {(unreadInquiries > 0 || unreadMessages > 0) && (
-                <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#D6A84F] ring-2 ring-white" />
+            {/* Notification badge button + dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((prev) => !prev)}
+                className="relative p-2 text-gray-500 hover:text-[#064E3B] rounded-lg hover:bg-gray-100 transition-colors"
+                title="Admin Notifications"
+              >
+                <Bell className="w-5 h-5" />
+                {(unreadInquiries + unreadMessages + pendingAppointments) > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D6A84F] text-[#022C22] text-[10px] font-black flex items-center justify-center ring-2 ring-white">
+                    {unreadInquiries + unreadMessages + pendingAppointments}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="px-4 py-3 bg-[#022C22] text-white flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#FFC83D]">
+                      Admin Notifications
+                    </span>
+                    <span className="text-[11px] text-white/75">
+                      {unreadInquiries + unreadMessages + pendingAppointments} pending
+                    </span>
+                  </div>
+                  <div className="divide-y divide-gray-100 text-xs">
+                    <Link
+                      to="/dashboard/messages"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Mail className="w-4 h-4 text-[#064E3B]" />
+                        <span className="font-semibold text-[#022C22]">Unread Client Messages</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-bold">
+                        {unreadMessages}
+                      </span>
+                    </Link>
+
+                    <Link
+                      to="/dashboard/appointments"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Calendar className="w-4 h-4 text-[#B88628]" />
+                        <span className="font-semibold text-[#022C22]">Pending Appointments</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-[#F8F6EA] text-[#B88628] font-bold">
+                        {pendingAppointments}
+                      </span>
+                    </Link>
+
+                    <Link
+                      to="/dashboard/inquiries"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-between px-4 py-3 hover:bg-[#FAF9F5] transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Inbox className="w-4 h-4 text-[#064E3B]" />
+                        <span className="font-semibold text-[#022C22]">New Property Inquiries</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] font-bold">
+                        {unreadInquiries}
+                      </span>
+                    </Link>
+                  </div>
+                </div>
               )}
-            </Link>
+            </div>
 
             <button
               onClick={handleLogout}

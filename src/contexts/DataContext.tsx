@@ -32,8 +32,11 @@ import {
   mapProjectToDb,
   mapHeroSlideToDb,
   mapPageHeroToDb,
+  mapInquiryFromDb,
   mapInquiryToDb,
+  mapAppointmentFromDb,
   mapAppointmentToDb,
+  mapContactMessageFromDb,
   mapContactMessageToDb,
   mapBlogToDb,
   mapTestimonialToDb,
@@ -88,6 +91,7 @@ interface DataContextType {
 
   addContactMessage: (msg: Omit<ContactMessage, 'id' | 'createdAt' | 'read'>) => void;
   markMessageAsRead: (id: string) => void;
+  replyToUserMessage: (msg: ContactMessage, replyContent: string) => Promise<boolean>;
 
   // Blogs
   addBlog: (blog: Omit<BlogPost, 'id' | 'publishedAt'>) => void;
@@ -329,12 +333,50 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
+    let adminChannel: ReturnType<typeof sb.channel> | null = null;
+
+    const subscribeAdminRealtime = () => {
+      if (adminChannel) return;
+      adminChannel = sb
+        .channel('admin-live-leads')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'contact_messages' },
+          (payload) => {
+            const incoming = mapContactMessageFromDb(payload.new);
+            setMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [incoming, ...prev]));
+            emitAdminToast('success', 'New Client Message!', `${incoming.fullName}: ${incoming.subject}`);
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'appointments' },
+          (payload) => {
+            const incoming = mapAppointmentFromDb(payload.new);
+            setAppointments((prev) => (prev.some((a) => a.id === incoming.id) ? prev : [incoming, ...prev]));
+            emitAdminToast('success', 'New Appointment Request!', `${incoming.name} requested a visit for ${incoming.projectName}.`);
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'inquiries' },
+          (payload) => {
+            const incoming = mapInquiryFromDb(payload.new);
+            setInquiries((prev) => (prev.some((i) => i.id === incoming.id) ? prev : [incoming, ...prev]));
+            emitAdminToast('success', 'New Property Inquiry!', `${incoming.name} inquired about ${incoming.itemTitle}.`);
+          }
+        )
+        .subscribe();
+    };
+
     const loadAdmin = async () => {
       try {
         const { data: { session } } = await sb.auth.getSession();
         const email = session?.user?.email?.toLowerCase();
         const isAdmin = email === 'info@peshawars.com' || session?.user?.app_metadata?.role === 'admin';
         if (!isAdmin) return;
+
+        subscribeAdminRealtime();
 
         const adminData = await supabaseDataService.fetchAdminData();
         if (cancelled || !adminData) return;
@@ -360,6 +402,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       cancelled = true;
       authSub.subscription.unsubscribe();
+      if (adminChannel) sb.removeChannel(adminChannel);
     };
   }, []);
 
@@ -400,6 +443,28 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     supabaseDataService.insert('audit_logs', newLog);
   };
 
+  const notifyUsers = async (
+    userId: string,
+    title: string,
+    description: string,
+    type: 'appointment' | 'message' | 'property' | 'system',
+    link: string
+  ) => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const nowIso = new Date().toISOString();
+    await supabase.from('user_notifications').insert({
+      id: `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      user_id: userId,
+      title,
+      description,
+      timestamp: 'Just now',
+      read: false,
+      type,
+      link,
+      created_at: nowIso,
+    });
+  };
+
   // Property handlers
   const addProperty = (newProp: Omit<Property, 'id' | 'createdAt' | 'updatedAt'>) => {
     const id = 'prop-' + Date.now();
@@ -411,6 +476,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       'Property Published!',
       `"${prop.title}" has been saved permanently.`
     );
+    if (prop.published) {
+      notifyUsers(
+        'all',
+        'New Property Listed!',
+        `${prop.title} in ${prop.location} is now available.`,
+        'property',
+        `/properties/${prop.slug}`
+      );
+    }
     addAuditLog('Created Property', `Added listing: ${prop.title}`);
   };
 
@@ -451,6 +525,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         'Project Saved!',
         `"${updated.name}" updated permanently in database.`
       );
+      if (updates.constructionProgress !== undefined || updates.status !== undefined) {
+        notifyUsers(
+          'all',
+          `Project Update: ${updated.name}`,
+          `${updated.name} is now ${updated.constructionProgress ?? current.constructionProgress ?? 0}% complete (${updated.status}).`,
+          'property',
+          `/projects/${updated.slug}`
+        );
+      }
     }
     addAuditLog('Updated Project', `Modified project details for ID ${id}`);
   };
@@ -651,12 +734,35 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateAppointmentStatus = (id: string, status: Appointment['status']) => {
+    const targetApt = appointments.find((a) => a.id === id);
     setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
     persistWithToast(
       supabaseDataService.update('appointments', id, { status }),
       'Appointment Updated!',
       `Appointment marked as ${status}.`
     );
+    if (isSupabaseConfigured && supabase) {
+      const sb = supabase;
+      sb.from('user_appointments').update({ status }).eq('id', id).then(() => {});
+      if (targetApt?.email && targetApt.email !== 'Not specified') {
+        sb
+          .from('profiles')
+          .select('id')
+          .ilike('email', targetApt.email.trim())
+          .maybeSingle()
+          .then(({ data: prof }) => {
+            if (prof?.id) {
+              notifyUsers(
+                prof.id,
+                `Appointment ${status}`,
+                `Your site visit for ${targetApt.projectName} (${targetApt.preferredDate}) is now ${status}.`,
+                'appointment',
+                '/user/appointments'
+              );
+            }
+          });
+      }
+    }
     addAuditLog('Updated Appointment', `Status of appointment ${id} set to ${status}`);
   };
 
@@ -681,6 +787,65 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
   };
 
+  const replyToUserMessage = async (msg: ContactMessage, replyContent: string): Promise<boolean> => {
+    const cleanReply = replyContent.trim();
+    if (!cleanReply) return false;
+    if (!isSupabaseConfigured || !supabase) {
+      emitAdminToast('error', 'Reply Failed', 'Supabase is not configured.');
+      return false;
+    }
+
+    const { data: prof } = await supabase
+      .from('profiles')
+      .select('id')
+      .ilike('email', (msg.email || '').trim())
+      .maybeSingle();
+
+    if (!prof?.id) {
+      emitAdminToast(
+        'error',
+        'No Registered User Found',
+        `No client dashboard account found for ${msg.email || 'this sender'}. Contact them by phone/email instead.`
+      );
+      return false;
+    }
+
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase.from('user_messages').insert({
+      id: `msg-reply-${Date.now()}`,
+      user_id: prof.id,
+      sender_name: 'Peshawer Realty Advisory',
+      sender_role: 'Agent',
+      property_title: msg.subject || 'Client Inquiry',
+      content: cleanReply,
+      timestamp: nowIso,
+      read: false,
+      created_at: nowIso,
+    });
+
+    if (error) {
+      emitAdminToast('error', 'Reply Failed', error.message);
+      return false;
+    }
+
+    await notifyUsers(
+      prof.id,
+      'New Reply from Peshawer Realty',
+      cleanReply.length > 90 ? cleanReply.slice(0, 87) + '...' : cleanReply,
+      'message',
+      '/user/messages'
+    );
+
+    if (!msg.read) {
+      setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, read: true } : m)));
+      supabaseDataService.update('contact_messages', msg.id, { read: true });
+    }
+
+    emitAdminToast('success', 'Reply Sent!', `Your reply was delivered to ${msg.fullName}'s dashboard.`);
+    addAuditLog('Replied to Client', `Replied to ${msg.fullName} (${msg.email})`);
+    return true;
+  };
+
   // Blogs
   const addBlog = (blog: Omit<BlogPost, 'id' | 'publishedAt'>) => {
     const newPost: BlogPost = {
@@ -694,6 +859,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       'Blog Published!',
       `"${blog.title}" saved permanently.`
     );
+    if (blog.published) {
+      notifyUsers(
+        'all',
+        'New Real Estate Guide!',
+        blog.title,
+        'property',
+        `/blogs/${blog.slug}`
+      );
+    }
     addAuditLog('Published Blog', `Created blog post: ${blog.title}`);
   };
 
@@ -813,6 +987,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateAppointmentStatus,
         addContactMessage,
         markMessageAsRead,
+        replyToUserMessage,
         addBlog,
         updateBlog,
         deleteBlog,

@@ -82,7 +82,7 @@ export const UserDashboardLayout: React.FC = () => {
       name: 'Messages',
       path: '/user/messages',
       icon: Mail,
-      badge: messages.filter((m) => !m.read).length || 3,
+      badge: messages.filter((m) => !m.read).length || undefined,
     },
     { name: 'Reviews', path: '/user/reviews', icon: Star },
     { name: 'Profile Settings', path: '/user/profile', icon: Settings },
@@ -90,7 +90,7 @@ export const UserDashboardLayout: React.FC = () => {
     { name: 'Help & Support', path: '/user/support', icon: Headphones },
   ];
 
-  const unreadMessagesCount = messages.filter((m) => !m.read).length || 3;
+  const unreadMessagesCount = messages.filter((m) => !m.read).length;
 
   return (
     <div

@@ -395,9 +395,22 @@ create policy "Users manage own or admin user_messages" on public.user_messages
   with check (public.is_admin() or user_id = auth.uid()::text);
 
 drop policy if exists "Users manage own or admin user_notifications" on public.user_notifications;
-create policy "Users manage own or admin user_notifications" on public.user_notifications
-  for all using (public.is_admin() or user_id = auth.uid()::text)
+drop policy if exists "Users read own or broadcast notifications" on public.user_notifications;
+create policy "Users read own or broadcast notifications" on public.user_notifications
+  for select using (public.is_admin() or user_id = auth.uid()::text or user_id = 'all');
+
+drop policy if exists "Users insert or update own notifications" on public.user_notifications;
+create policy "Users insert or update own notifications" on public.user_notifications
+  for insert with check (public.is_admin() or user_id = auth.uid()::text);
+
+drop policy if exists "Users update own notifications" on public.user_notifications;
+create policy "Users update own notifications" on public.user_notifications
+  for update using (public.is_admin() or user_id = auth.uid()::text)
   with check (public.is_admin() or user_id = auth.uid()::text);
+
+drop policy if exists "Admin delete notifications" on public.user_notifications;
+create policy "Admin delete notifications" on public.user_notifications
+  for delete using (public.is_admin());
 
 drop policy if exists "Users manage own or admin user_reviews" on public.user_reviews;
 create policy "Users manage own or admin user_reviews" on public.user_reviews

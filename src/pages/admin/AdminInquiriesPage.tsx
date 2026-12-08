@@ -11,6 +11,7 @@ import {
   Trash2,
   Clock,
   Filter,
+  Send,
 } from 'lucide-react';
 
 interface AdminInquiriesPageProps {
@@ -26,11 +27,25 @@ export const AdminInquiriesPage: React.FC<AdminInquiriesPageProps> = ({ initialT
     updateAppointmentStatus,
     messages,
     markMessageAsRead,
+    replyToUserMessage,
   } = useData();
 
   const [activeTab, setActiveTab] = useState<'inquiries' | 'appointments' | 'messages'>(initialTab);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [sendingReplyId, setSendingReplyId] = useState<string | null>(null);
+
+  const handleSendReply = async (msg: ContactMessage) => {
+    const text = (replyDrafts[msg.id] || '').trim();
+    if (!text) return;
+    setSendingReplyId(msg.id);
+    const ok = await replyToUserMessage(msg, text);
+    setSendingReplyId(null);
+    if (ok) {
+      setReplyDrafts((prev) => ({ ...prev, [msg.id]: '' }));
+    }
+  };
 
   const filteredInquiries = inquiries.filter((inq) => {
     if (statusFilter !== 'All' && inq.status !== statusFilter) return false;
@@ -294,6 +309,32 @@ export const AdminInquiriesPage: React.FC<AdminInquiriesPageProps> = ({ initialT
               <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
                 {msg.message}
               </p>
+
+              {/* Admin Reply Box */}
+              <div className="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={replyDrafts[msg.id] || ''}
+                  onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [msg.id]: e.target.value }))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSendReply(msg);
+                    }
+                  }}
+                  placeholder={`Reply to ${msg.fullName}'s dashboard...`}
+                  className="flex-1 px-3.5 py-2 rounded-xl border border-gray-200 text-xs focus:outline-none focus:border-[#064E3B] bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleSendReply(msg)}
+                  disabled={sendingReplyId === msg.id || !(replyDrafts[msg.id] || '').trim()}
+                  className="px-4 py-2 rounded-xl bg-[#064E3B] hover:bg-[#022C22] disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                >
+                  <Send className="w-3.5 h-3.5 text-[#D6A84F]" />
+                  <span>{sendingReplyId === msg.id ? 'Sending...' : 'Send Reply'}</span>
+                </button>
+              </div>
             </div>
           ))}
         </div>

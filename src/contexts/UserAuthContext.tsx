@@ -189,6 +189,160 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.setItem(ALL_NOTIFICATIONS_KEY, JSON.stringify(allNotifications));
   }, [allNotifications]);
 
+  // Hydrate & subscribe to Supabase user appointments, messages, notifications, and reviews
+  useEffect(() => {
+    if (!user?.id || !isSupabaseConfigured || !supabase) return;
+    const sb = supabase;
+    const uid = user.id;
+    let cancelled = false;
+
+    const getReadBroadcastIds = (): string[] => {
+      try {
+        return JSON.parse(localStorage.getItem(`PESHAWER_READ_BROADCASTS_${uid}`) || '[]');
+      } catch {
+        return [];
+      }
+    };
+
+    const mapApt = (r: any): UserAppointment => ({
+      id: r.id,
+      userId: r.user_id,
+      propertyOrProjectTitle: r.property_or_project_title,
+      type: r.type || 'Project',
+      targetSlug: r.target_slug ?? undefined,
+      location: r.location || '',
+      date: r.date || '',
+      time: r.time || '',
+      status: r.status || 'Pending',
+      contactPhone: r.contact_phone || '',
+      message: r.message ?? undefined,
+      createdAt: r.created_at || new Date().toISOString(),
+    });
+
+    const mapMsg = (r: any): UserMessage => ({
+      id: r.id,
+      userId: r.user_id,
+      senderName: r.sender_name,
+      senderRole: r.sender_role || 'User',
+      avatar: r.avatar ?? undefined,
+      propertyTitle: r.property_title ?? undefined,
+      content: r.content,
+      timestamp: r.timestamp || r.created_at || new Date().toISOString(),
+      read: Boolean(r.read),
+    });
+
+    const mapNotif = (r: any): UserNotification => {
+      const readBroadcasts = getReadBroadcastIds();
+      return {
+        id: r.id,
+        userId: r.user_id,
+        title: r.title,
+        description: r.description || '',
+        timestamp: r.timestamp || r.created_at || 'Just now',
+        read: r.user_id === 'all' ? readBroadcasts.includes(r.id) : Boolean(r.read),
+        type: r.type || 'system',
+        link: r.link ?? undefined,
+      };
+    };
+
+    const loadUserCollections = async () => {
+      try {
+        const [aptsRes, msgsRes, notifsRes, revsRes] = await Promise.all([
+          sb.from('user_appointments').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+          sb.from('user_messages').select('*').eq('user_id', uid).order('created_at', { ascending: true }),
+          sb.from('user_notifications').select('*').in('user_id', [uid, 'all']).order('created_at', { ascending: false }).limit(50),
+          sb.from('user_reviews').select('*').eq('user_id', uid).order('created_at', { ascending: false }),
+        ]);
+
+        if (cancelled) return;
+
+        if (aptsRes.data) {
+          const mappedApts = aptsRes.data.map(mapApt);
+          setAllAppointments((prev) => {
+            const others = prev.filter((a) => a.userId !== uid);
+            return [...mappedApts, ...others];
+          });
+        }
+        if (msgsRes.data) {
+          const mappedMsgs = msgsRes.data.map(mapMsg);
+          setAllMessages((prev) => {
+            const others = prev.filter((m) => m.userId !== uid);
+            return [...others, ...mappedMsgs];
+          });
+        }
+        if (notifsRes.data) {
+          const mappedNotifs = notifsRes.data.map(mapNotif);
+          setAllNotifications((prev) => {
+            const others = prev.filter((n) => n.userId !== uid && n.userId !== 'all');
+            return [...mappedNotifs, ...others];
+          });
+        }
+        if (revsRes.data) {
+          setReviews(
+            revsRes.data.map((r: any) => ({
+              id: r.id,
+              userId: r.user_id,
+              propertyOrProjectTitle: r.property_or_project_title,
+              rating: Number(r.rating ?? 5),
+              comment: r.comment || '',
+              date: r.date || '',
+              status: r.status || 'Published',
+            }))
+          );
+        }
+      } catch (err) {
+        console.error('[Supabase] Failed loading user dashboard collections:', err);
+      }
+    };
+
+    loadUserCollections();
+
+    const channel = sb
+      .channel(`user-portal-${uid}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_messages', filter: `user_id=eq.${uid}` },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const incoming = mapMsg(payload.new);
+            setAllMessages((prev) => (prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]));
+          } else if (payload.eventType === 'UPDATE') {
+            const updated = mapMsg(payload.new);
+            setAllMessages((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'user_appointments', filter: `user_id=eq.${uid}` },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const incoming = mapApt(payload.new);
+            setAllAppointments((prev) => (prev.some((a) => a.id === incoming.id) ? prev : [incoming, ...prev]));
+          } else if (payload.eventType === 'UPDATE') {
+            const updated = mapApt(payload.new);
+            setAllAppointments((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'user_notifications' },
+        (payload) => {
+          const row = payload.new as any;
+          if (row.user_id !== uid && row.user_id !== 'all') return;
+          const incoming = mapNotif(row);
+          setAllNotifications((prev) => (prev.some((n) => n.id === incoming.id) ? prev : [incoming, ...prev]));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      sb.removeChannel(channel);
+    };
+  }, [user?.id]);
+
   // Listen for external updates from other tabs or admin actions
   useEffect(() => {
     const handleUserUpdate = () => {
@@ -580,18 +734,21 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   const bookAppointment = (aptData: Omit<UserAppointment, 'id' | 'userId' | 'createdAt' | 'status'>) => {
+    const nowIso = new Date().toISOString();
+    const id = `apt-${Date.now()}`;
+    const uid = user?.id || 'guest';
     const newApt: UserAppointment = {
       ...aptData,
-      id: `apt-${Date.now()}`,
-      userId: user?.id || 'guest',
+      id,
+      userId: uid,
       status: 'Pending',
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
     };
     setAllAppointments((prev) => [newApt, ...prev]);
 
     const newNotif: UserNotification = {
       id: `notif-${Date.now()}`,
-      userId: user?.id || 'guest',
+      userId: uid,
       title: 'Appointment Request Submitted',
       description: `Your request for ${aptData.propertyOrProjectTitle} has been received.`,
       timestamp: 'Just now',
@@ -600,51 +757,172 @@ export const UserAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       link: '/user/appointments',
     };
     setAllNotifications((prev) => [newNotif, ...prev]);
+
+    if (isSupabaseConfigured && supabase && user?.id) {
+      supabase.from('user_appointments').insert({
+        id,
+        user_id: uid,
+        property_or_project_title: aptData.propertyOrProjectTitle,
+        type: aptData.type,
+        target_slug: aptData.targetSlug ?? null,
+        location: aptData.location,
+        date: aptData.date,
+        time: aptData.time,
+        status: 'Pending',
+        contact_phone: aptData.contactPhone || user.phone || '',
+        message: aptData.message ?? null,
+        created_at: nowIso,
+      }).then(({ error }) => {
+        if (error) console.error('[Supabase] user_appointments insert error:', error.message);
+      });
+
+      // Mirror to Admin appointments table so Admin sees it immediately & gets notified
+      supabase.from('appointments').insert({
+        id,
+        name: user.fullName,
+        phone: aptData.contactPhone || user.phone || 'Not specified',
+        email: user.email,
+        project_name: aptData.propertyOrProjectTitle,
+        preferred_date: aptData.date,
+        preferred_time: aptData.time,
+        notes: aptData.message || `${aptData.type} visit at ${aptData.location}`,
+        status: 'Pending',
+        created_at: nowIso,
+      }).then(({ error }) => {
+        if (error) console.error('[Supabase] admin appointments insert error:', error.message);
+      });
+
+      supabase.from('user_notifications').insert({
+        id: newNotif.id,
+        user_id: uid,
+        title: newNotif.title,
+        description: newNotif.description,
+        timestamp: newNotif.timestamp,
+        read: false,
+        type: newNotif.type,
+        link: newNotif.link,
+        created_at: nowIso,
+      }).then(({ error }) => {
+        if (error) console.error('[Supabase] user_notifications insert error:', error.message);
+      });
+    }
   };
 
   const cancelAppointment = (id: string) => {
     setAllAppointments((prev) =>
       prev.map((apt) => (apt.id === id ? { ...apt, status: 'Cancelled' as const } : apt))
     );
+    if (isSupabaseConfigured && supabase) {
+      supabase.from('user_appointments').update({ status: 'Cancelled' }).eq('id', id).then(() => {});
+      supabase.from('appointments').update({ status: 'Cancelled' }).eq('id', id).then(() => {});
+    }
   };
 
   // MESSAGES (strictly filtered by active user)
   const messages = allMessages.filter((m) => m.userId === user?.id);
 
   const sendMessage = (content: string, propertyTitle?: string) => {
+    const nowIso = new Date().toISOString();
+    const id = `msg-${Date.now()}`;
+    const uid = user?.id || 'guest';
+    const subjectTitle = propertyTitle || 'Client Portal Message';
+
     const newMsg: UserMessage = {
-      id: `msg-${Date.now()}`,
-      userId: user?.id || 'guest',
+      id,
+      userId: uid,
       senderName: user?.fullName || 'Client',
       senderRole: 'User',
-      propertyTitle: propertyTitle || 'General Inquiry',
+      propertyTitle: subjectTitle,
       content,
-      timestamp: 'Just now',
+      timestamp: nowIso,
       read: true,
     };
     setAllMessages((prev) => [...prev, newMsg]);
+
+    if (isSupabaseConfigured && supabase && user?.id) {
+      supabase.from('user_messages').insert({
+        id,
+        user_id: uid,
+        sender_name: user.fullName || 'Client',
+        sender_role: 'User',
+        property_title: subjectTitle,
+        content,
+        timestamp: nowIso,
+        read: true,
+        created_at: nowIso,
+      }).then(({ error }) => {
+        if (error) console.error('[Supabase] user_messages insert error:', error.message);
+      });
+
+      // Mirror to Admin contact_messages table so Admin sees it immediately & gets notified
+      supabase.from('contact_messages').insert({
+        id: `cm-${id}`,
+        full_name: user.fullName || 'Client',
+        email: user.email || '',
+        phone: user.phone || 'Not specified',
+        subject: subjectTitle,
+        message: content,
+        read: false,
+        created_at: nowIso,
+      }).then(({ error }) => {
+        if (error) console.error('[Supabase] contact_messages insert error:', error.message);
+      });
+    }
   };
 
-  // NOTIFICATIONS (filtered by active user)
-  const userNotifications = allNotifications.filter((n) => n.userId === user?.id);
+  // NOTIFICATIONS (filtered by active user + 'all' broadcasts)
+  const userNotifications = allNotifications.filter(
+    (n) => n.userId === user?.id || n.userId === 'all'
+  );
   const unreadNotificationsCount = userNotifications.filter((n) => !n.read).length;
 
   const markNotificationAsRead = (id: string) => {
+    const target = allNotifications.find((n) => n.id === id);
     setAllNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, read: true } : n))
     );
+    if (target?.userId === 'all' && user?.id) {
+      try {
+        const key = `PESHAWER_READ_BROADCASTS_${user.id}`;
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        if (!existing.includes(id)) {
+          localStorage.setItem(key, JSON.stringify([...existing, id]));
+        }
+      } catch {
+        // safe
+      }
+    } else if (isSupabaseConfigured && supabase) {
+      supabase.from('user_notifications').update({ read: true }).eq('id', id).then(() => {});
+    }
   };
 
   // REVIEWS
   const addReview = (revData: Omit<UserReview, 'id' | 'userId' | 'date' | 'status'>) => {
+    const nowIso = new Date().toISOString();
+    const id = `rev-${Date.now()}`;
     const newRev: UserReview = {
       ...revData,
-      id: `rev-${Date.now()}`,
+      id,
       userId: user?.id || 'guest',
-      date: 'Just now',
+      date: nowIso.split('T')[0],
       status: 'Published',
     };
     setReviews((prev) => [newRev, ...prev]);
+
+    if (isSupabaseConfigured && supabase && user?.id) {
+      supabase.from('user_reviews').insert({
+        id,
+        user_id: user.id,
+        property_or_project_title: revData.propertyOrProjectTitle,
+        rating: revData.rating,
+        comment: revData.comment,
+        date: newRev.date,
+        status: 'Published',
+        created_at: nowIso,
+      }).then(({ error }) => {
+        if (error) console.error('[Supabase] user_reviews insert error:', error.message);
+      });
+    }
   };
 
   return (
