@@ -8,10 +8,13 @@ import {
   RotateCcw,
   Video,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 interface TownGardenVideoPlayerProps {
   videoUrl?: string;
+  videoUrls?: string[];
   posterImage?: string;
   title?: string;
   description?: string;
@@ -20,11 +23,16 @@ interface TownGardenVideoPlayerProps {
 
 export const TownGardenVideoPlayer: React.FC<TownGardenVideoPlayerProps> = ({
   videoUrl = '/assets/projects/town-garden/town-garden-video.mp4',
+  videoUrls,
   posterImage = '/assets/projects/town-garden/hero.png',
   title = 'Experience Town Garden',
   description = 'Take a closer look at the architecture, surroundings, and vision of Town Garden, located in University Town, Peshawar.',
   subtitle,
 }) => {
+  const playlist = videoUrls && videoUrls.length > 0 ? videoUrls : [videoUrl];
+  const [activeIndex, setActiveIndex] = useState(0);
+  const currentVideoUrl = playlist[activeIndex] || videoUrl;
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -36,6 +44,23 @@ export const TownGardenVideoPlayer: React.FC<TownGardenVideoPlayerProps> = ({
   const [hasStarted, setHasStarted] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const switchVideo = (newIndex: number, autoPlay = true) => {
+    const wrapped = (newIndex + playlist.length) % playlist.length;
+    setActiveIndex(wrapped);
+    setProgress(0);
+    setCurrentTime('0:00');
+    setHasStarted(autoPlay);
+    setIsPlaying(autoPlay);
+    setTimeout(() => {
+      if (videoRef.current) {
+        videoRef.current.load();
+        if (autoPlay) {
+          videoRef.current.play().catch(() => {});
+        }
+      }
+    }, 40);
+  };
 
   const formatTime = (secs: number) => {
     if (isNaN(secs)) return '0:00';
@@ -142,14 +167,53 @@ export const TownGardenVideoPlayer: React.FC<TownGardenVideoPlayerProps> = ({
           {/* HTML5 Video */}
           <video
             ref={videoRef}
-            src={videoUrl}
+            key={currentVideoUrl}
+            src={currentVideoUrl}
             poster={posterImage}
             playsInline
             onTimeUpdate={handleTimeUpdate}
             onLoadedMetadata={handleLoadedMetadata}
-            onEnded={() => setIsPlaying(false)}
-            className="w-full h-full object-cover"
+            onEnded={() => {
+              if (playlist.length > 1) {
+                switchVideo(activeIndex + 1, true);
+              } else {
+                setIsPlaying(false);
+              }
+            }}
+            onClick={togglePlay}
+            className="w-full h-full object-cover cursor-pointer"
           />
+
+          {/* Top-Right Multi-Video Switcher with Prev / Next Icon */}
+          {playlist.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-3 right-3 sm:top-4 sm:right-4 z-30 flex items-center gap-1.5 bg-black/75 backdrop-blur-md border border-[#FFC83D]/40 rounded-full px-2.5 py-1.5 shadow-xl"
+            >
+              <button
+                type="button"
+                onClick={() => switchVideo(activeIndex - 1, hasStarted)}
+                className="p-1 rounded-full hover:bg-white/15 text-white hover:text-[#FFC83D] transition-colors"
+                aria-label="Previous Video"
+                title="Previous Video"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-[11px] font-bold text-[#FFC83D] px-1.5 select-none">
+                Video {activeIndex + 1} / {playlist.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => switchVideo(activeIndex + 1, true)}
+                className="py-1 px-2.5 rounded-full bg-[#FFC83D] hover:bg-[#E6AA27] text-[#002D1C] transition-colors flex items-center gap-0.5"
+                aria-label="Next Video"
+                title="Next Video"
+              >
+                <span className="text-[10px] font-black uppercase">Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
 
           {/* Initial Poster & Play Button Overlay */}
           {!hasStarted && (
@@ -220,6 +284,18 @@ export const TownGardenVideoPlayer: React.FC<TownGardenVideoPlayerProps> = ({
                 </div>
 
                 <div className="flex items-center space-x-3">
+                  {playlist.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => switchVideo(activeIndex + 1, true)}
+                      className="px-2.5 py-1 rounded-full bg-[#FFC83D] hover:bg-[#E6AA27] text-[#002D1C] text-[11px] font-extrabold flex items-center space-x-1 transition-colors"
+                      title="Next Video"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+
                   <button
                     onClick={() => {
                       if (videoRef.current) {

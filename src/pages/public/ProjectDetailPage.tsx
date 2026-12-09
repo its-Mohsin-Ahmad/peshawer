@@ -21,6 +21,8 @@ import {
   CheckCircle2,
   Download,
   ArrowRight,
+  FileText,
+  X,
 } from 'lucide-react';
 
 export const ProjectDetailPage: React.FC = () => {
@@ -32,6 +34,26 @@ export const ProjectDetailPage: React.FC = () => {
   const [inquiryModalOpen, setInquiryModalOpen] = useState(false);
   const [appointmentModalOpen, setAppointmentModalOpen] = useState(false);
   const [selectedApartment, setSelectedApartment] = useState<ApartmentPlan | null>(null);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+
+  const resolvedVideoUrls =
+    project?.videoUrls && project.videoUrls.length > 0
+      ? project.videoUrls
+      : project?.slug === 'glamorous-heights'
+      ? [
+          '/assets/projects/glamorous-heights/glamorous-heights-video.mp4',
+          '/assets/projects/glamorous-heights/video-tour-1.mp4',
+          '/assets/projects/glamorous-heights/video-tour-2.mp4',
+        ]
+      : project?.videoUrl
+      ? [project.videoUrl]
+      : undefined;
+
+  const resolvedPdfUrl =
+    project?.floorPlanPdfUrl ||
+    (project?.slug === 'glamorous-heights'
+      ? '/assets/projects/glamorous-heights/glamorous-heights-floor-plan.pdf'
+      : undefined);
 
   if (!project) {
     return (
@@ -161,6 +183,17 @@ export const ProjectDetailPage: React.FC = () => {
                 >
                   General Project Inquiry
                 </button>
+
+                {resolvedPdfUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setPdfModalOpen(true)}
+                    className="px-6 py-3 rounded-xl bg-[#FFC83D] hover:bg-[#E6AA27] text-[#002D1C] font-heading font-extrabold text-xs uppercase tracking-wider shadow-lg transition-all flex items-center space-x-2"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>View Floor Plan PDF Model</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -168,9 +201,10 @@ export const ProjectDetailPage: React.FC = () => {
       </section>
 
       {/* 3. Dedicated Primary Project Video Walkthrough */}
-      {project.hasVideo && project.videoUrl && (
+      {project.hasVideo && (project.videoUrl || (resolvedVideoUrls && resolvedVideoUrls.length > 0)) && (
         <TownGardenVideoPlayer
           videoUrl={project.videoUrl}
+          videoUrls={resolvedVideoUrls}
           posterImage={project.videoPoster || project.heroImage}
           title={project.videoTitle || `Experience ${project.name}`}
           description={project.videoDescription}
@@ -200,10 +234,34 @@ export const ProjectDetailPage: React.FC = () => {
               <p className="text-sm sm:text-base text-[#E8F3EC]/80 font-normal">
                 Review verified milestone schedules. Download printable official schedules with full legal transparency.
               </p>
+              {resolvedPdfUrl && (
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPdfModalOpen(true)}
+                    className="px-5 py-2.5 rounded-full bg-[#FFC83D] hover:bg-[#E6AA27] text-[#002D1C] font-heading font-extrabold text-xs uppercase tracking-wider shadow-lg transition-all inline-flex items-center space-x-2"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Open 2D Architectural Floor Plan (PDF)</span>
+                  </button>
+                  <a
+                    href={resolvedPdfUrl}
+                    download
+                    className="px-5 py-2.5 rounded-full bg-[#003D25] hover:bg-[#004B2E] text-white border border-[#E6AA27]/40 font-heading font-bold text-xs uppercase tracking-wider transition-all inline-flex items-center space-x-2"
+                  >
+                    <Download className="w-4 h-4 text-[#FFC83D]" />
+                    <span>Download Floor Plan PDF</span>
+                  </a>
+                </div>
+              )}
             </div>
 
             {/* Payment Cards Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <div
+              className={`grid grid-cols-1 md:grid-cols-2 gap-8 ${
+                project.apartments.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3'
+              }`}
+            >
               {project.apartments.map((apartment) => (
                 <PaymentPlanCard
                   key={apartment.id}
@@ -332,6 +390,52 @@ export const ProjectDetailPage: React.FC = () => {
         onClose={() => setAppointmentModalOpen(false)}
         defaultProject={project.name}
       />
+
+      {/* Interactive Floor Plan PDF Model Viewer Modal */}
+      {pdfModalOpen && resolvedPdfUrl && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-6xl h-[88vh] bg-[#002417] border-2 border-[#E6AA27]/50 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="px-5 py-4 bg-[#002D1C] border-b border-[#E6AA27]/30 flex items-center justify-between gap-4">
+              <div className="flex items-center space-x-3">
+                <FileText className="w-5 h-5 text-[#FFC83D]" />
+                <div>
+                  <h3 className="font-heading font-extrabold text-sm sm:text-base text-white">
+                    {project.name} — Architectural Floor Plan Model (PDF)
+                  </h3>
+                  <p className="text-[11px] text-[#E8F3EC]/70">
+                    Official CAD layout &amp; unit dimensions
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center space-x-2">
+                <a
+                  href={resolvedPdfUrl}
+                  download
+                  className="px-3.5 py-2 rounded-xl bg-[#FFC83D] hover:bg-[#E6AA27] text-[#002D1C] text-xs font-extrabold uppercase tracking-wider flex items-center space-x-1.5 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Download PDF</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPdfModalOpen(false)}
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
+                  aria-label="Close PDF viewer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 bg-white">
+              <iframe
+                src={resolvedPdfUrl}
+                title={`${project.name} Floor Plan PDF Model`}
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

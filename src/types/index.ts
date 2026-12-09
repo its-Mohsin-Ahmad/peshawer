@@ -79,11 +79,13 @@ export interface Project {
   coverImage: string;
   heroImage: string;
   renderBuildingImage: string;
-  hasVideo: boolean; // Town Garden ONLY
+  hasVideo: boolean; // Town Garden & Glamorous Heights
   videoUrl?: string;
+  videoUrls?: string[];
   videoPoster?: string;
   videoTitle?: string;
   videoDescription?: string;
+  floorPlanPdfUrl?: string;
   gallery: {
     all: string[];
     exterior: string[];
