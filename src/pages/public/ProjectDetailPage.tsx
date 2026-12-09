@@ -259,7 +259,7 @@ export const ProjectDetailPage: React.FC = () => {
             {/* Payment Cards Grid */}
             <div
               className={`grid grid-cols-1 md:grid-cols-2 gap-8 ${
-                project.apartments.length >= 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3'
+                project.apartments.length === 4 ? 'max-w-5xl mx-auto' : 'lg:grid-cols-3'
               }`}
             >
               {project.apartments.map((apartment) => (

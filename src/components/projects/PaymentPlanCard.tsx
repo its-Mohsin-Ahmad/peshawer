@@ -28,10 +28,10 @@ export const PaymentPlanCard: React.FC<PaymentPlanCardProps> = ({
   );
 
   return (
-    <div className="bg-[#002D1C] rounded-3xl overflow-hidden border border-[#E6AA27]/30 shadow-2xl hover:border-[#E6AA27]/60 hover:shadow-gold-glow transition-all duration-300 flex flex-col justify-between">
+    <div className="bg-[#002D1C] rounded-3xl overflow-hidden border border-[#E6AA27]/35 shadow-2xl hover:border-[#FFC83D] hover:-translate-y-1 hover:shadow-gold-glow transition-all duration-300 flex flex-col justify-between">
       {/* Top Banner: PAYMENT PLAN */}
       <div>
-        <div className="bg-[#002417] text-white text-center py-4 px-6 border-b-2 border-[#FFC83D] relative">
+        <div className="bg-gradient-to-b from-[#002417] to-[#002D1C] text-white text-center py-4 px-6 border-b-2 border-[#FFC83D] relative">
           <div className="text-[10px] uppercase font-bold tracking-[0.25em] text-[#FFC83D] mb-0.5">
             {project.name.toUpperCase()}
           </div>
@@ -42,20 +42,20 @@ export const PaymentPlanCard: React.FC<PaymentPlanCardProps> = ({
 
         {/* Apartment Type Header */}
         <div className="p-6 pb-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-            <div>
-              <span className="inline-block px-3 py-1 rounded-md bg-[#003D25] text-[#FFC83D] font-heading font-extrabold text-xs uppercase tracking-wider border border-[#FFC83D]/40 mb-1">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div className="min-w-0">
+              <span className="inline-block px-3 py-1 rounded-md bg-[#003D25] text-[#FFC83D] font-heading font-extrabold text-xs uppercase tracking-wider border border-[#FFC83D]/40 mb-1.5 whitespace-nowrap">
                 {apartment.title}
               </span>
-              <div className="text-xs text-[#E8F3EC]/70 font-semibold">
+              <div className="text-xs text-[#E8F3EC]/75 font-semibold">
                 Area: <strong className="text-white">{apartment.sizeSqFt} Sq Ft</strong>
                 {apartment.floor && ` • ${apartment.floor}`}
               </div>
             </div>
 
-            <div className="text-right">
+            <div className="text-left sm:text-right shrink-0">
               <span className="text-[10px] uppercase font-bold text-[#E8F3EC]/70 block">Total Price</span>
-              <span className="font-heading text-xl sm:text-2xl font-black text-[#FFC83D] tracking-tight">
+              <span className="font-heading text-xl sm:text-2xl font-black text-[#FFC83D] tracking-tight whitespace-nowrap">
                 {formatPKR(apartment.totalPricePKR)}
               </span>
             </div>
@@ -72,30 +72,30 @@ export const PaymentPlanCard: React.FC<PaymentPlanCardProps> = ({
           {/* Emerald Payment Information Card with Numbered Circles */}
           <div className="bg-[#003D25]/90 rounded-2xl p-5 border border-[#E6AA27]/25 shadow-sm space-y-4">
             {/* Step 1: Booking */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center space-x-3">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div className="flex items-center space-x-3 min-w-0 flex-1">
                 <div className="w-7 h-7 rounded-full bg-[#FFC83D] text-[#002D1C] flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm">
                   1
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-xs font-bold text-white uppercase tracking-wide">
                     Booking Amount
                   </div>
                   <div className="text-[11px] text-[#E8F3EC]/70">Initial reservation deposit</div>
                 </div>
               </div>
-              <div className="font-heading font-extrabold text-sm text-[#FFC83D]">
+              <div className="font-heading font-extrabold text-sm text-[#FFC83D] whitespace-nowrap shrink-0">
                 {formatPKR(apartment.bookingAmountPKR)}
               </div>
             </div>
 
             {/* Step 2: Monthly Installments */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center space-x-3">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div className="flex items-center space-x-3 min-w-0 flex-1">
                 <div className="w-7 h-7 rounded-full bg-[#FFC83D] text-[#002D1C] flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm">
                   2
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-xs font-bold text-white uppercase tracking-wide">
                     Monthly Installments
                   </div>
@@ -104,18 +104,18 @@ export const PaymentPlanCard: React.FC<PaymentPlanCardProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="font-heading font-extrabold text-sm text-[#FFC83D]">
+              <div className="font-heading font-extrabold text-sm text-[#FFC83D] whitespace-nowrap shrink-0">
                 {formatPKR(apartment.monthlyTotalPKR)}
               </div>
             </div>
 
             {/* Step 3: Half-Yearly Installments */}
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <div className="flex items-center space-x-3">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div className="flex items-center space-x-3 min-w-0 flex-1">
                 <div className="w-7 h-7 rounded-full bg-[#FFC83D] text-[#002D1C] flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm">
                   3
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-xs font-bold text-white uppercase tracking-wide">
                     Half-Yearly Installments
                   </div>
@@ -124,39 +124,39 @@ export const PaymentPlanCard: React.FC<PaymentPlanCardProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="font-heading font-extrabold text-sm text-[#FFC83D]">
+              <div className="font-heading font-extrabold text-sm text-[#FFC83D] whitespace-nowrap shrink-0">
                 {formatPKR(apartment.halfYearlyTotalPKR)}
               </div>
             </div>
 
             {/* Step 4: Final Payment on Possession */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center space-x-3 min-w-0 flex-1">
                 <div className="w-7 h-7 rounded-full bg-[#FFC83D] text-[#002D1C] flex items-center justify-center font-extrabold text-xs shrink-0 shadow-sm">
                   4
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className="text-xs font-bold text-white uppercase tracking-wide">
                     On Possession
                   </div>
                   <div className="text-[11px] text-[#E8F3EC]/70">Keys and handover milestone</div>
                 </div>
               </div>
-              <div className="font-heading font-extrabold text-sm text-[#FFC83D]">
+              <div className="font-heading font-extrabold text-sm text-[#FFC83D] whitespace-nowrap shrink-0">
                 {formatPKR(apartment.possessionPaymentPKR)}
               </div>
             </div>
           </div>
 
           {/* Large Gold / Emerald Total Amount Bar */}
-          <div className="mt-4 p-4 rounded-2xl bg-[#004B2E] border border-[#E6AA27]/30 text-white flex items-center justify-between shadow-md">
-            <div>
+          <div className="mt-4 p-4 rounded-2xl bg-[#004B2E] border border-[#E6AA27]/30 text-white flex items-center justify-between gap-3 shadow-md">
+            <div className="min-w-0">
               <span className="text-[10px] uppercase tracking-wider text-[#FFC83D] font-bold block">
                 Total Package Price
               </span>
-              <span className="text-xs text-[#E8F3EC]/80 font-medium">5-Year Easy Plan</span>
+              <span className="text-xs text-[#E8F3EC]/80 font-medium">5-Year Easy Plan • 3-Year Possession</span>
             </div>
-            <div className="font-heading text-lg sm:text-xl font-black text-[#FFC83D]">
+            <div className="font-heading text-lg sm:text-xl font-black text-[#FFC83D] whitespace-nowrap shrink-0">
               {formatPKR(apartment.totalPricePKR)}
             </div>
           </div>
