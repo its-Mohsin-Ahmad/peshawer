@@ -22,7 +22,7 @@ interface TownGardenVideoPlayerProps {
 }
 
 export const TownGardenVideoPlayer: React.FC<TownGardenVideoPlayerProps> = ({
-  videoUrl = '/assets/projects/town-garden/town-garden-video.mp4',
+  videoUrl = 'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908630/peshawars/assets/projects/town-garden/town-garden-video.mp4',
   videoUrls,
   posterImage = '/assets/projects/town-garden/hero.png',
   title = 'Experience Town Garden',

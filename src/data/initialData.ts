@@ -26,7 +26,7 @@ export const initialProjects: Project[] = [
     heroImage: '/assets/projects/town-garden/hero.png',
     renderBuildingImage: '/assets/buildings/building-1.png',
     hasVideo: true, // EXCLUSIVE VIDEO PROJECT
-    videoUrl: '/assets/projects/town-garden/town-garden-video.mp4',
+    videoUrl: 'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908630/peshawars/assets/projects/town-garden/town-garden-video.mp4',
     videoPoster: '/assets/projects/town-garden/hero.png',
     videoTitle: 'Experience Town Garden',
     videoDescription:
@@ -500,11 +500,11 @@ export const initialProjects: Project[] = [
     heroImage: '/assets/projects/glamorous-heights/hero.png',
     renderBuildingImage: '/assets/buildings/building-4.png',
     hasVideo: true,
-    videoUrl: '/assets/projects/glamorous-heights/glamorous-heights-video.mp4',
+    videoUrl: 'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908612/peshawars/assets/projects/glamorous-heights/glamorous-heights-video.mp4',
     videoUrls: [
-      '/assets/projects/glamorous-heights/glamorous-heights-video.mp4',
-      '/assets/projects/glamorous-heights/video-tour-1.mp4',
-      '/assets/projects/glamorous-heights/video-tour-2.mp4',
+      'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908612/peshawars/assets/projects/glamorous-heights/glamorous-heights-video.mp4',
+      'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908618/peshawars/assets/projects/glamorous-heights/video-tour-1.mp4',
+      'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908625/peshawars/assets/projects/glamorous-heights/video-tour-2.mp4',
     ],
     videoPoster: '/assets/projects/glamorous-heights/hero.png',
     videoTitle: 'Experience Glamorous Heights',

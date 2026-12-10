@@ -15,7 +15,9 @@ import {
   Trash2,
   Layers,
   Sparkles,
+  Upload,
 } from 'lucide-react';
+import { uploadToCloudinary } from '../../services/cloudinaryService';
 
 export const AdminProjectsPage: React.FC = () => {
   const { projects, updateProject, updateTownGardenVideo } = useData();
@@ -53,8 +55,12 @@ export const AdminProjectsPage: React.FC = () => {
   // Town Garden Exclusive Video Form
   const townGarden = projects.find((p) => p.slug === 'town-garden');
   const [videoUrl, setVideoUrl] = useState(
-    townGarden?.videoUrl || '/assets/projects/town-garden/town-garden-video.mp4'
+    townGarden?.videoUrl ||
+      'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908630/peshawars/assets/projects/town-garden/town-garden-video.mp4'
   );
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadError, setUploadError] = useState('');
   const [videoPoster, setVideoPoster] = useState(
     townGarden?.videoPoster || '/assets/projects/town-garden/hero.png'
   );
@@ -747,15 +753,45 @@ export const AdminProjectsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#102A24] mb-1">
-                  Video Source File URL *
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[#102A24]">
+                    Video Source File URL (Cloudinary CDN) *
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#064E3B] hover:bg-[#022C22] text-white text-[11px] font-bold cursor-pointer transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-[#D6A84F]" />
+                    <span>{uploadingVideo ? `Uploading ${uploadProgress}%` : 'Upload Video to Cloudinary'}</span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/*"
+                      disabled={uploadingVideo}
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploadError('');
+                        setUploadingVideo(true);
+                        setUploadProgress(0);
+                        try {
+                          const res = await uploadToCloudinary(file, 'video', setUploadProgress);
+                          setVideoUrl(res.secureUrl);
+                        } catch (err: any) {
+                          setUploadError(err?.message || 'Upload failed');
+                        } finally {
+                          setUploadingVideo(false);
+                        }
+                      }}
+                    />
+                  </label>
+                </div>
+                {uploadError && (
+                  <p className="text-[11px] text-red-600 mb-1.5">{uploadError}</p>
+                )}
                 <input
                   type="text"
                   required
                   value={videoUrl}
                   onChange={(e) => setVideoUrl(e.target.value)}
-                  placeholder="/assets/projects/town-garden/town-garden-video.mp4"
+                  placeholder="https://res.cloudinary.com/kbeuz0is/video/upload/..."
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm font-mono text-xs focus:outline-none focus:border-[#064E3B]"
                 />
               </div>
