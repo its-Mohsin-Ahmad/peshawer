@@ -215,6 +215,37 @@ export const TownGardenVideoPlayer: React.FC<TownGardenVideoPlayerProps> = ({
             </div>
           )}
 
+          {/* Side-Centered Prev (<) and Next (>) Icon Buttons (Glamorous Heights multi-video only) */}
+          {playlist.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  switchVideo(activeIndex - 1, true);
+                }}
+                className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/45 hover:bg-[#FFC83D] text-white hover:text-[#002D1C] border border-white/30 hover:border-[#FFC83D] backdrop-blur-md flex items-center justify-center shadow-xl transition-all duration-200 hover:scale-110 active:scale-95"
+                aria-label="Previous Video"
+                title="Previous Video"
+              >
+                <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7" />
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  switchVideo(activeIndex + 1, true);
+                }}
+                className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/45 hover:bg-[#FFC83D] text-white hover:text-[#002D1C] border border-white/30 hover:border-[#FFC83D] backdrop-blur-md flex items-center justify-center shadow-xl transition-all duration-200 hover:scale-110 active:scale-95"
+                aria-label="Next Video"
+                title="Next Video"
+              >
+                <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7" />
+              </button>
+            </>
+          )}
+
           {/* Initial Poster & Play Button Overlay */}
           {!hasStarted && (
             <div
