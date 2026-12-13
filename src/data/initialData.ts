@@ -500,8 +500,9 @@ export const initialProjects: Project[] = [
     heroImage: '/assets/projects/glamorous-heights/hero.png',
     renderBuildingImage: '/assets/buildings/building-4.png',
     hasVideo: true,
-    videoUrl: 'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908612/peshawars/assets/projects/glamorous-heights/glamorous-heights-video.mp4',
+    videoUrl: 'https://res.cloudinary.com/kbeuz0is/video/upload/v1797142936/peshawars/assets/projects/glamorous-heights/glamorous-heights-featured.mp4',
     videoUrls: [
+      'https://res.cloudinary.com/kbeuz0is/video/upload/v1797142936/peshawars/assets/projects/glamorous-heights/glamorous-heights-featured.mp4',
       'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908612/peshawars/assets/projects/glamorous-heights/glamorous-heights-video.mp4',
       'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908618/peshawars/assets/projects/glamorous-heights/video-tour-1.mp4',
       'https://res.cloudinary.com/kbeuz0is/video/upload/v1796908625/peshawars/assets/projects/glamorous-heights/video-tour-2.mp4',
