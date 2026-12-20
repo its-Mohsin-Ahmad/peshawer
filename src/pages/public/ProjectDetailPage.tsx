@@ -7,6 +7,7 @@ import { PaymentPlanCard } from '../../components/projects/PaymentPlanCard';
 import { TownGardenVideoPlayer } from '../../components/projects/TownGardenVideoPlayer';
 import { ProjectGallery } from '../../components/projects/ProjectGallery';
 import { ConstructionProgressSection } from '../../components/projects/ConstructionProgressSection';
+import { IslamabadComingSoon } from '../../components/projects/IslamabadComingSoon';
 import { InquiryModal } from '../../components/common/InquiryModal';
 import { AppointmentModal } from '../../components/common/AppointmentModal';
 import { useData } from '../../contexts/DataContext';
@@ -74,6 +75,31 @@ export const ProjectDetailPage: React.FC = () => {
           View All Projects
         </Link>
       </div>
+    );
+  }
+
+  if (project.slug === 'islamabad') {
+    return (
+      <>
+        <SeoHead
+          title="Islamabad Projects Coming Soon | PESHAWER REAL ESTATE (Peshawars.com)"
+          description="Upcoming real estate projects and investment opportunities in Islamabad by PESHAWER REAL ESTATE. Stay tuned for our official launch."
+          path="/projects/islamabad"
+        />
+        <IslamabadComingSoon
+          onNotifyClick={() => {
+            setSelectedApartment(null);
+            setInquiryModalOpen(true);
+          }}
+        />
+        <InquiryModal
+          isOpen={inquiryModalOpen}
+          onClose={() => setInquiryModalOpen(false)}
+          itemTitle="Islamabad — Pre-Launch Notification"
+          itemType="project"
+          itemId={project.id}
+        />
+      </>
     );
   }
 

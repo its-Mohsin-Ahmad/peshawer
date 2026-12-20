@@ -135,6 +135,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   const locationOptions = [
     'University Town Peshawar (Town Garden)',
     'Kalam',
+    'Islamabad',
   ];
 
   const propertyTypeOptions = [
@@ -268,6 +269,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (locationVal === 'Islamabad') {
+      navigate('/projects/islamabad');
+      return;
+    }
     const params = new URLSearchParams();
     if (locationVal) params.set('location', locationVal);
     if (propertyTypeVal) params.set('category', propertyTypeVal);
@@ -598,6 +603,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                           {proj.slug === 'town-garden' && (
                             <span className="text-[10px] bg-[#064E3B] text-white px-2 py-0.5 rounded-full font-bold">
                               Video
+                            </span>
+                          )}
+                          {proj.slug === 'islamabad' && (
+                            <span className="text-[10px] bg-[#FFC83D] text-[#002D1C] px-2 py-0.5 rounded-full font-extrabold">
+                              Coming Soon
                             </span>
                           )}
                         </div>

@@ -424,6 +424,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenInquiry, onOpenAppointment
                                   Video
                                 </span>
                               )}
+                              {proj.slug === 'islamabad' && (
+                                <span className="text-[10px] bg-[#FFC83D] text-[#002D1C] px-2 py-0.5 rounded-full font-extrabold">
+                                  Coming Soon
+                                </span>
+                              )}
                             </div>
                             <span className="text-[11px] text-[#64748B] truncate">
                               {proj.location.split(',')[0]}
