@@ -57,28 +57,7 @@ export const ProjectDetailPage: React.FC = () => {
       ? '/assets/projects/glamorous-heights/glamorous-heights-floor-plan.pdf'
       : undefined);
 
-  if (!project) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-4 text-center">
-        <SeoHead
-          title="Project Not Found | Peshawars.com"
-          description="The requested development project could not be found on Peshawars.com."
-          path="/projects"
-          noIndex
-        />
-        <h2 className="font-heading text-2xl font-bold text-[#022C22] mb-3">Project Not Found</h2>
-        <p className="text-sm text-[#64748B] mb-6">The signature development you requested does not exist.</p>
-        <Link
-          to="/projects"
-          className="px-6 py-2.5 rounded-xl bg-[#064E3B] text-white text-xs font-bold uppercase tracking-wider"
-        >
-          View All Projects
-        </Link>
-      </div>
-    );
-  }
-
-  if (project.slug === 'islamabad') {
+  if (projectSlug === 'islamabad') {
     return (
       <>
         <SeoHead
@@ -97,9 +76,30 @@ export const ProjectDetailPage: React.FC = () => {
           onClose={() => setInquiryModalOpen(false)}
           itemTitle="Islamabad — Pre-Launch Notification"
           itemType="project"
-          itemId={project.id}
+          itemId="proj-islamabad"
         />
       </>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center p-4 text-center">
+        <SeoHead
+          title="Project Not Found | Peshawars.com"
+          description="The requested development project could not be found on Peshawars.com."
+          path="/projects"
+          noIndex
+        />
+        <h2 className="font-heading text-2xl font-bold text-[#022C22] mb-3">Project Not Found</h2>
+        <p className="text-sm text-[#64748B] mb-6">The signature development you requested does not exist.</p>
+        <Link
+          to="/projects"
+          className="px-6 py-2.5 rounded-xl bg-[#064E3B] text-white text-xs font-bold uppercase tracking-wider"
+        >
+          View All Projects
+        </Link>
+      </div>
     );
   }
 

@@ -763,44 +763,6 @@ export const initialProjects: Project[] = [
       },
     ],
   },
-  {
-    id: 'proj-5',
-    name: 'Islamabad',
-    slug: 'islamabad',
-    location: 'Islamabad, Pakistan',
-    city: 'Islamabad',
-    tagline: 'Exclusive Capital Developments — Coming Soon.',
-    description:
-      'PESHAWER REAL ESTATE is expanding into Islamabad with upcoming luxury residential and commercial investment opportunities. Stay tuned for our official launch.',
-    coverImage: '/assets/hero/home-clean.png',
-    heroImage: '/assets/hero/home-clean.png',
-    renderBuildingImage: '/assets/buildings/building-1.png',
-    hasVideo: false,
-    status: 'Upcoming',
-    verifiedApproval: 'Upcoming Launch',
-    featured: true,
-    published: true,
-    constructionProgress: 0,
-    constructionStatus: 'Pre-Launch Planning',
-    constructionLastUpdated: 'December 2026',
-    constructionProgressPublished: false,
-    constructionDescription:
-      'Upcoming flagship real estate project in Islamabad. Stay tuned for master plan, floor plans, and booking schedule.',
-    constructionPhotos: [],
-    progressHistory: [],
-    amenities: [
-      'Prime Islamabad Location',
-      'Flexible Installment Plans',
-      'High-Yield Investment',
-      'Modern Architecture',
-    ],
-    gallery: {
-      all: [],
-      exterior: [],
-      interior: [],
-    },
-    apartments: [],
-  },
 ];
 
 export const initialProperties: Property[] = [

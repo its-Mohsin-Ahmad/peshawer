@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { PageHero } from '../../components/common/PageHero';
 import { SeoHead } from '../../components/common/SeoHead';
 import { buildBreadcrumbSchema, SITE_URL } from '../../seo/seoConfig';
@@ -38,6 +38,7 @@ export const PropertiesPage: React.FC<PropertiesPageProps> = ({
   pageHeroOverride,
 }) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { properties, projects, pageHeroes } = useData();
 
   // Route-specific hero image determination
@@ -94,6 +95,10 @@ export const PropertiesPage: React.FC<PropertiesPageProps> = ({
     setPurpose(urlPurpose);
 
     const urlLocation = searchParams.get('location') || 'All';
+    if (urlLocation === 'Islamabad') {
+      navigate('/projects/islamabad', { replace: true });
+      return;
+    }
     setLocation(urlLocation);
 
     const urlSearch = searchParams.get('search') || '';
@@ -127,6 +132,7 @@ export const PropertiesPage: React.FC<PropertiesPageProps> = ({
     'All',
     'University Town Peshawar (Town Garden)',
     'Kalam',
+    'Islamabad',
   ];
 
   const categoriesList = [
@@ -427,6 +433,10 @@ export const PropertiesPage: React.FC<PropertiesPageProps> = ({
               <select
                 value={location}
                 onChange={(e) => {
+                  if (e.target.value === 'Islamabad') {
+                    navigate('/projects/islamabad');
+                    return;
+                  }
                   setLocation(e.target.value);
                   updateParam('location', e.target.value);
                 }}

@@ -605,17 +605,29 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                               Video
                             </span>
                           )}
-                          {proj.slug === 'islamabad' && (
-                            <span className="text-[10px] bg-[#FFC83D] text-[#002D1C] px-2 py-0.5 rounded-full font-extrabold">
-                              Coming Soon
-                            </span>
-                          )}
                         </div>
                         <span className="text-[11px] text-[#64748B] truncate">
                           {proj.location.split(',')[0]}
                         </span>
                       </Link>
                     ))}
+                    <Link
+                      to="/projects/islamabad"
+                      onClick={() => setProjectsDropdownOpen(false)}
+                      className="flex flex-col px-3 py-2 rounded-xl hover:bg-[#F8F6EA] group/proj transition-colors"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-gray-800 group-hover/proj:text-[#064E3B]">
+                          Islamabad
+                        </span>
+                        <span className="text-[10px] bg-[#FFC83D] text-[#002D1C] px-2 py-0.5 rounded-full font-extrabold">
+                          Coming Soon
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-[#64748B] truncate">
+                        Islamabad
+                      </span>
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -877,7 +889,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <div className="relative flex items-center">
                   <select
                     value={locationVal}
-                    onChange={(e) => setLocationVal(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setLocationVal(val);
+                      if (val === 'Islamabad') {
+                        navigate('/projects/islamabad');
+                      }
+                    }}
                     className="w-full appearance-none bg-transparent text-xs sm:text-[13px] font-bold text-white focus:outline-none cursor-pointer pr-6"
                   >
                     <option value="" className="bg-[#002417] text-white">Select Your City</option>
