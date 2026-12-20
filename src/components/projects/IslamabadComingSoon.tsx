@@ -11,7 +11,7 @@ export const IslamabadComingSoon: React.FC<IslamabadComingSoonProps> = ({
 }) => {
   return (
     <section
-      className="relative min-h-[calc(100vh-4rem)] w-full overflow-hidden flex flex-col items-center justify-center px-4 pb-16 pt-32 sm:pt-36 select-none"
+      className="relative min-h-[80vh] w-full overflow-hidden flex flex-col items-center justify-center px-4 pb-12 pt-24 sm:pt-28 select-none"
       style={{
         background:
           'radial-gradient(circle at 50% 24%, #3B5F39 0%, #2B492A 40%, #1C351E 75%, #122615 100%)',
@@ -88,7 +88,7 @@ export const IslamabadComingSoon: React.FC<IslamabadComingSoonProps> = ({
       </div>
 
       {/* Main Content */}
-      <div className="relative z-10 text-center max-w-2xl mx-auto mt-36 sm:mt-44">
+      <div className="relative z-10 text-center max-w-2xl mx-auto mt-28 sm:mt-36">
         {/* Islamabad Location Pill */}
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/25 border border-[#FFC83D]/40 text-[#FFC83D] text-xs font-bold uppercase tracking-[0.2em] mb-6 backdrop-blur-sm">
           <MapPin className="w-3.5 h-3.5" />
