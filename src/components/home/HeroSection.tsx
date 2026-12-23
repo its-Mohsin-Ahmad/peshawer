@@ -349,12 +349,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
       {/* LAYER 1.5: MOBILE-ONLY TAGLINE – sits right below PESHAWARS */}
       <div
-        className="sm:hidden absolute inset-x-0 z-[25] flex justify-center px-4 pointer-events-none"
-        style={{ top: 'calc(24.5% + clamp(2.35rem, 13.5vw, 4.5rem) + 0.5rem)' }}
+        className="sm:hidden absolute inset-x-0 z-[25] flex justify-center px-3 pointer-events-none"
+        style={{ top: 'calc(24.5% + clamp(2.35rem, 13.5vw, 4.5rem) + 0.45rem)' }}
       >
         <p
-          className="font-heading font-black tracking-wide leading-tight bg-black/65 backdrop-blur-md rounded-full px-6 py-2 text-center border border-[#E6AA27]/50 text-[#FFC83D] drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)] whitespace-nowrap"
-          style={{ fontSize: 'clamp(1.05rem, 4.8vw, 1.35rem)' }}
+          className="font-heading font-black tracking-tight leading-none text-center text-[#FFC83D] whitespace-nowrap"
+          style={{
+            fontSize: 'clamp(1.45rem, 7.2vw, 2.25rem)',
+            textShadow: '0 3px 14px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.95)',
+          }}
         >
           Buy, Sell, Invest
         </p>
