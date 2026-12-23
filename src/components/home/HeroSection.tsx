@@ -150,11 +150,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   ];
 
   const priceRangeOptions = [
-    { label: 'Under PKR 1 Crore', min: '0', max: '10000000' },
-    { label: 'PKR 1 - 2.5 Crore', min: '10000000', max: '25000000' },
-    { label: 'PKR 2.5 - 5 Crore', min: '25000000', max: '50000000' },
-    { label: 'PKR 5 - 10 Crore', min: '50000000', max: '100000000' },
-    { label: 'PKR 10 Crore+', min: '100000000', max: '' },
+    { label: 'Under PKR 85 Lacs', min: '0', max: '8500000' },
+    { label: 'PKR 7 - 25 Lacs', min: '700000', max: '2500000' },
+    { label: 'PKR 27 - 38 Lacs', min: '2700000', max: '3800000' },
+    { label: 'PKR 70 - 75 Lacs', min: '7000000', max: '7500000' },
+    { label: 'PKR 80 - 95 Lacs', min: '8000000', max: '9500000' },
   ];
 
   const headlineWord = 'PESHAWARS';
