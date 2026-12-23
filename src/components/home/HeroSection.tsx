@@ -150,7 +150,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   ];
 
   const priceRangeOptions = [
-    { label: 'Under PKR 85 Lacs', min: '0', max: '8500000' },
+    { label: 'Under PKR 95 Lacs', min: '0', max: '9500000' },
     { label: 'PKR 7 - 25 Lacs', min: '700000', max: '2500000' },
     { label: 'PKR 27 - 38 Lacs', min: '2700000', max: '3800000' },
     { label: 'PKR 70 - 75 Lacs', min: '7000000', max: '7500000' },
