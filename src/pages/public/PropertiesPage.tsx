@@ -130,9 +130,9 @@ export const PropertiesPage: React.FC<PropertiesPageProps> = ({
 
   const locationsList = [
     'All',
-    'University Town Peshawar (Town Garden)',
-    'Kalam',
     'Islamabad',
+    'Peshawar',
+    'Swat Kalam',
   ];
 
   const categoriesList = [
@@ -161,8 +161,8 @@ export const PropertiesPage: React.FC<PropertiesPageProps> = ({
         // Location — map display label to actual search keyword
         if (location !== 'All') {
           const locationKeyword =
-            location === 'University Town Peshawar (Town Garden)'
-              ? 'university town'
+            location === 'Swat Kalam'
+              ? 'kalam'
               : location.toLowerCase();
           if (
             !p.location.toLowerCase().includes(locationKeyword) &&

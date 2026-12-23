@@ -133,9 +133,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   // Search filter options
   const locationOptions = [
-    'University Town Peshawar (Town Garden)',
-    'Kalam',
     'Islamabad',
+    'Peshawar',
+    'Swat Kalam',
   ];
 
   const propertyTypeOptions = [
